@@ -154,3 +154,44 @@ Uçtan uca test, politikanın mekanizmasını tek bir çalıştırmada gösteriy
 - `mlockall` etkin (RSS 1,7 → 2,6 MB) ama servis yine çalışamıyor: neden servisin kendi sayfaları değil.
 - Sıra tutarlı: A < B < C < D. Ne kadar çok reclaim, o kadar kötü. Hipotez (B-M17): sistem zaten zram'a takas ederken `memory.reclaim` ek sıkıştırma işi ve CPU yükü getiriyor (sanal makinede CPU sınırı %40); ayrıca yazım sürerken tek thread'li döngü bloke oluyor.
 - **Teşhis turu:** E senaryosu (C ile aynı, `--no-reclaim`) ve zaman damgalı günlük. E, B'den iyiyse etki dondurmadan, zarar reclaim'den geliyor demektir.
+
+## 11. Üçüncü tur: teşhis (29.11, 1400 MB, E ve C)
+| Senaryo | Toplam takılma (sn) | Ortalama | `periyodik` / beklenen | En uzun reclaim yazımı |
+|---|---|---|---|---|
+| C | 94, 356 | 225 | 10 / 25, 2 / 72 | 300 ms |
+| E (reclaim yok) | 155, 223, 316 | 231 | 2–3 / 32–64 | — |
+
+- Reclaim bloke etmiyor ve farkın nedeni değil (B-M17 çürütüldü).
+- Reclaim kapalıyken de servis çalışamıyor: kilitlenme sistem genelinde. Kullanıcı alanındaki bir servis bu sırada hiçbir şey yapamaz.
+- Aynı ayarda C 94 ile 356 sn arasında: orta baskıda sonucu kilitlenmenin olup olmadığı ve süresi belirliyor.
+
+**Ölçüm burada durduruldu** (teslim takvimi). Ek ölçüm yapılmaz; aşağıdaki özet rapora girer.
+
+## 12. Nihai özet (rapor için)
+**Toplam takılma (sn), çalıştırmalar ve ortalama.** Değerler `rapor/tur*/tablo.txt`'den.
+
+| Düzenek | A | B | C | D | E |
+|---|---|---|---|---|---|
+| **Ağır, 1800 MB** (tur 1) | 228, 342, 380 → **316** | 258, 358, 316 → **311** | 114, 144, 215 → **158** | 145, 139, 230 → **171** | — |
+| **Orta, 1400 MB** (tur 2) | 118, 119, 130 → **122** | 102, 160, 168 → **143** | 120, 126, 220 → **155** | 127, 173, 244 → **181** | — |
+| Orta, B-M16 sonrası (tur 2b) | — | — | 158, 198, 198 → **184** | 230, 263, 293 → **262** | — |
+| Orta, teşhis (tur 3) | — | — | 94, 356 → **225** | — | 155, 223, 316 → **231** |
+
+**Anlamlılık (tur 1):** 6 C/D çalıştırmasının hepsi, 3 B çalıştırmasının hepsinden iyi. Mann-Whitney U = 0. Tek yönlü p = 1/C(9,3) = 1/84 ≈ 0,012. Yalnız C ya da yalnız D için (3'e 3) ulaşılabilecek en küçük p = 1/20 = 0,05. Diğer turlarda böyle bir ayrışma yok; fark iddia edilmez.
+
+**Hedefler:**
+| Hedef | Ağır baskı | Orta baskı |
+|---|---|---|
+| H1: toplam takılma B'den ≥%30 düşük | **Tuttu** (C −%49, D −%45) | **Tutmadı** (fark yok ya da daha kötü) |
+| H2: OOM yok | Tuttu | Tuttu (63 çalıştırmanın hiçbirinde OOM yok) |
+| H3: PSI B'den düşük | Ölçülemedi (toplayıcı aç kaldı) | Ayırt edilemez |
+| H4: dönüş < 3 sn | Demoda elle ölçülecek | — |
+
+**Yorum (rapordaki tartışma):**
+1. Uzun süren ağır baskıda politika, tek bir 5 dakikalık donmayı birkaç kısa donmaya bölüyor; toplam ve en uzun takılma yarıya iniyor.
+2. Orta baskıda her çalıştırmada tek, sistem genelinde bir kilitlenme var. Bellekte kilitli, yüksek öncelikli zperfd bile bu sırada çalışamıyor. Politika ancak kilitlenmeden **önce** davranabilirse etkili olabilir.
+3. Disk takası (A) orta baskıda yalnız zram'dan (B) iyi: zram'a RAM'in %100'ünü ayırmak sayfa önbelleğini küçültüyor; kod sayfaları yavaş diskten yeniden okunuyor.
+4. B-M16 sonrası C/D'nin önceki C/D'den kötü görünmesi bu dağılımla yorumlanamaz; "düzeltme zarar verdi" denmez.
+5. Ölçüm aracı sorunları da bulgudur: tik başına yüzdelikler (B-M15) ve fork eden toplayıcı ağır baskıda yanıltıcı.
+
+**Gelecek çalışma:** daha erken davranmak (I-03, `MemAvailable` tabanlı algılama ve öngörü), zram boyutunu küçültmek (RAM'in %50'si), gerçek eski donanım, her senaryo için ≥10 tekrar.
