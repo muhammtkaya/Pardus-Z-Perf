@@ -38,7 +38,8 @@ arama gecikmesini taklit etmez (7.6).
 | `test_cgroup_path` | Oturum diliminin cgroup yolundan bulunması (B-M11 için eklendi) | Geçti |
 | `test_cgroup` (root) | cgroup oluşturma, süreç taşıma, dondurma/çözme, `memory.reclaim`, geri bırakma | Geçti |
 | `test_policy` (root) | Kademe 1/2 kararları, kurban seçimi, odaktaki uygulamanın korunması | Geçti |
-| `test_agent_ipc.py`, `test_agent_reconnect.py` | Ajanın servisle konuşması, servis yeniden başlayınca bağlanma | [çalıştırılıp yazılacak] |
+| `test_agent_reconnect.py` | Servis yeniden başlayınca ajanın 3 sn içinde yeniden bağlanması, son odağı yeniden göndermesi | Geçti (16.11, Pardus 25.2) |
+| `test_agent_ipc.py` | Ajan istemcisinin protokolü (durum, odak, ayar komutları) | [çalıştırılıp yazılacak] |
 | `pressure-e2e.sh` (uçtan uca) | Gerçek servis, iki yönetilen uygulama, bellek sınırlı bir systemd scope içinde `stress-ng` | **Geçti** (4/4 doğrulama + polkit ve yetki denetimi) |
 | Elle: arayüz ve ajan | Profil değiştirme, "asla dondurma", odak değişince çözme | [K7: yapılacak] |
 | Elle: compositor | XFCE pencere yöneticisi hiç dondurulmuyor | [K5: yapılacak] |

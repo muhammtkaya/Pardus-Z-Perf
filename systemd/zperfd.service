@@ -13,8 +13,13 @@ Restart=on-failure
 RestartSec=2s
 # Cekirdek arayuzlerine (sysfs, swapon) eristigi icin root gerekir.
 User=root
-# Servis cokerse/kapanirsa cgroup'lar temizlenir; donmus uygulama kalmaz
-# (cikista cgroup_cleanup_all tum uygulamalari cozer).
+# Normal kapanista servis kendi temizligini yapar (cgroup_cleanup_all tum
+# uygulamalari cozer). SIGKILL/cokmede bu calismaz; guvenlik agi olarak her
+# durustan sonra --cleanup kalan gruplari cozer ve surecleri oturumlarina geri
+# koyar (I-01). Basinda "-": basarisizlik birimi "failed" yapmaz.
+ExecStopPost=-/usr/sbin/zperfd --cleanup
+# OOM durumunda servis en son secilsin (servis bunu kendisi de ayarlar).
+OOMScoreAdjust=-900
 
 [Install]
 WantedBy=multi-user.target
