@@ -11,6 +11,9 @@
 
 /* Bundan az bellegi olan uygulamaya kademe 1 reclaim uygulanmaz. */
 #define RECLAIM_MIN_BYTES (4LL * 1024 * 1024)
+/* Arayuzden elle cozulen uygulama bu sure boyunca yeniden kurban secilmez
+ * (B-M20: baski altinda 0,1-1 sn icinde yeniden donduruluyordu). */
+#define MANUAL_THAW_GRACE_MS (60L * 1000)
 
 static char g_focus[APP_NAME_MAX];
 static int  g_enabled = 1;
@@ -156,6 +159,7 @@ static app_t *pick_victim(const char *focus)
 {
     app_t *best = NULL;
     long long best_mem = -1;
+    long now = util_now_ms();
 
     for (int i = 0; i < applist_count(); i++) {
         app_t *a = applist_at(i);
@@ -164,6 +168,8 @@ static app_t *pick_victim(const char *focus)
         if (is_protected(a->name))          /* savunma amacli ikinci kontrol */
             continue;
         if (focus && focus[0] && strcmp(a->name, focus) == 0)
+            continue;
+        if (now < a->grace_until_ms)        /* kullanici az once elle cozdu */
             continue;
         if (g_audio_playing && a->pid > 0 && g_audio_playing(a->pid)) {
             LOGD("Kurban atlandi (ses caliyor): %s", a->name);
@@ -246,8 +252,10 @@ void policy_thaw(const char *name)
         return;
     if (cgroup_app_freeze(name, 0) == 0) {
         a->frozen = 0;
+        a->grace_until_ms = util_now_ms() + MANUAL_THAW_GRACE_MS;
         emit("thawed", name);
-        LOGI("Elle cozuldu: %s", name);
+        LOGI("Elle cozuldu: %s (%ld sn yeniden dondurulmayacak)",
+             name, MANUAL_THAW_GRACE_MS / 1000);
     }
 }
 
