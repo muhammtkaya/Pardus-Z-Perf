@@ -28,6 +28,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/epoll.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
 #include <sys/signalfd.h>
 #include <sys/timerfd.h>
 #include <unistd.h>
@@ -229,6 +231,32 @@ static void emit_event(const char *ev, const char *name)
     ipc_broadcast(b);
 }
 
+/* Servisi bellek baskisina karsi korur (B-M16). Olcumde servis, kilitlenme
+ * sirasinda kendi kod sayfalarini diskten beklediginden 5 sn'lik periyodik
+ * isini beklenenin yalnizca %5-60'i kadar yapabildi: politika tam gerektigi
+ * anda calisamiyordu. earlyoom/nohang gibi servislerin yaptigi gibi:
+ *   - mlockall: tum sayfalar RAM'de kilitli; takasa/sayfa atimina gitmez.
+ *   - nice -10: CPU yarisinda yuk sureclerinin onune gecer.
+ *   - oom_score_adj -900: OOM durumunda servis en son secilir.
+ * Hicbiri zorunlu degil; basarisiz olursa uyari verilir, devam edilir. */
+static void harden_self(void)
+{
+    if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0)
+        LOGW("mlockall basarisiz: %s (servis takasa itilebilir)", strerror(errno));
+    else
+        LOGI("Bellek kilitlendi (mlockall).");
+
+    if (setpriority(PRIO_PROCESS, 0, -10) != 0)
+        LOGW("Oncelik ayarlanamadi: %s", strerror(errno));
+
+    FILE *f = fopen("/proc/self/oom_score_adj", "w");
+    if (f) {
+        fputs("-900", f);
+        if (fclose(f) != 0)
+            LOGW("oom_score_adj yazilamadi: %s", strerror(errno));
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (parse_args(argc, argv) != 0)
@@ -240,6 +268,7 @@ int main(int argc, char **argv)
     }
 
     LOGI("zperfd baslatiliyor.");
+    harden_self();
 
     /* --- cgroup tabani + politika --- */
     if (cgroup_init() != 0)
@@ -355,8 +384,8 @@ int main(int argc, char **argv)
             } else if (fd == timfd) {
                 uint64_t exp;
                 if (read(timfd, &exp, sizeof(exp)) != sizeof(exp)) { /* yok */ }
-                policy_maintenance();   /* uzun donmus uygulamalari kisa sure coz */
                 int tier = report_pressure("Periyodik durum");
+                policy_maintenance(tier); /* uzun donmus olanlari coz (baski dusukse) */
                 policy_on_tier(tier);
             } else if (ipc_owns_fd(fd)) {
                 ipc_handle_fd(fd);      /* baglanti/odak/durum mesajlari */

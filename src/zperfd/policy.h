@@ -24,8 +24,10 @@ void policy_on_focus(const char *name, pid_t pid);
 int policy_on_tier(int tier);
 
 /* Periyodik (durum timer'i) bakim: profile.thaw_max_frozen_sec'ten uzun
- * suredir donmus uygulamalari kisa sure cozer (ag/ses zaman asimi yan etkisi). */
-void policy_maintenance(void);
+ * suredir donmus uygulamalari kisa sure cozer (ag/ses zaman asimi yan etkisi).
+ * tier: o anki baski kademesi. Kademe 2 surerken cozme ertelenir; aksi halde
+ * cozulen uygulama bellek ayirmaya devam edip sistemi yeniden kilitler. */
+void policy_maintenance(int tier);
 
 /* Arayuzden gelen "thaw" komutu: adiyla verilen donmus uygulamayi hemen cozer
  * (odakta olmasa bile). Donmus degilse veya yoksa hicbir sey yapmaz. */
