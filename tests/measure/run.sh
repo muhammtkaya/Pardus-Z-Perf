@@ -105,39 +105,55 @@ collector() {
   echo "t_ms,mem_avail_kb,swap_used_kb,pswpin,pswpout" > "$OUT/mem.csv"
   echo "t_ms,orig_bytes,compr_bytes,mem_used_bytes" > "$OUT/zram.csv"
   echo "t_ms,zperfd_cpu_jiffies,zperfd_rss_kb" > "$OUT/zperfd.csv"
-  local zdev
+  # Yalniz bash yerlesikleri: dongude hic fork/exec yok. Eskiden her saniye
+  # ~10 sure (date, awk, ls, sleep) baslatiliyordu; agir baskida bunlarin her
+  # biri diskten sayfa bekledigi icin toplayici dakikalarca ornek alamiyordu
+  # (ilk tam tur: A/B'de PSI ve pswpin verisi neredeyse bos). Bekleme de
+  # `sleep` yerine bos bir FIFO'dan `read -t 1` ile yapilir.
+  local tick_fifo="$OUT/.tick" tick
+  mkfifo "$tick_fifo" && exec {tick}<>"$tick_fifo" && rm -f "$tick_fifo"
+  local t k a v some full ma stot sfree pin pout zdev orig compr memused rss
+  local -a st
   while :; do
-    local t; t="$(date +%s%3N)"
-    # PSI
+    t="${EPOCHREALTIME/[.,]/}"; t="${t:0:13}"        # mikrosaniye -> ms
+    # PSI: "some avg10=0.00 avg60=..."
+    some=NA; full=NA
     if [ -r /proc/pressure/memory ]; then
-      local s f
-      # satirlar: "some avg10=0.00 avg60=... ", $2 = "avg10=0.00"
-      s="$(awk '/^some/{split($2,a,"=");print a[2]}' /proc/pressure/memory)"
-      f="$(awk '/^full/{split($2,a,"=");print a[2]}' /proc/pressure/memory)"
-      echo "$t,${s:-NA},${f:-NA}" >> "$OUT/psi.csv"
+      while read -r k a _; do
+        case "$k" in some) some="${a#avg10=}" ;; full) full="${a#avg10=}" ;; esac
+      done < /proc/pressure/memory
+      echo "$t,$some,$full" >> "$OUT/psi.csv"
     fi
     # bellek + takas
-    local ma su pin pout
-    ma="$(awk '/MemAvailable/{print $2}' /proc/meminfo)"
-    su="$(awk '/SwapTotal/{tot=$2}/SwapFree/{free=$2}END{print tot-free}' /proc/meminfo)"
-    pin="$(awk '/^pswpin/{print $2}' /proc/vmstat)"
-    pout="$(awk '/^pswpout/{print $2}' /proc/vmstat)"
-    echo "$t,${ma:-NA},${su:-NA},${pin:-NA},${pout:-NA}" >> "$OUT/mem.csv"
-    # zram mm_stat (ilk aygit)
-    zdev="$(ls -d /sys/block/zram* 2>/dev/null | head -1)"
-    if [ -n "$zdev" ] && [ -r "$zdev/mm_stat" ]; then
-      read -r orig compr memused _ < "$zdev/mm_stat"
+    ma=NA; stot=0; sfree=0; pin=NA; pout=NA
+    while read -r k v _; do
+      case "$k" in
+        MemAvailable:) ma="$v" ;; SwapTotal:) stot="$v" ;; SwapFree:) sfree="$v" ;;
+      esac
+    done < /proc/meminfo
+    while read -r k v; do
+      case "$k" in pswpin) pin="$v" ;; pswpout) pout="$v"; break ;; esac
+    done < /proc/vmstat
+    echo "$t,$ma,$((stot - sfree)),$pin,$pout" >> "$OUT/mem.csv"
+    # zram mm_stat: takas olarak ETKIN zram aygiti (/proc/swaps). Eskiden ilk
+    # aygit okunuyordu; onceki calistirmadan kalan bos zram0 okunabiliyordu.
+    zdev=""
+    while read -r k _; do
+      case "$k" in /dev/zram*) zdev="${k#/dev/}"; break ;; esac
+    done < /proc/swaps
+    if [ -n "$zdev" ] && [ -r "/sys/block/$zdev/mm_stat" ]; then
+      read -r orig compr memused _ < "/sys/block/$zdev/mm_stat"
       echo "$t,${orig:-NA},${compr:-NA},${memused:-NA}" >> "$OUT/zram.csv"
     fi
-    # zperfd CPU/RSS
-    if [ -n "$ZPERFD_PID" ] && [ -r "/proc/$ZPERFD_PID/stat" ]; then
-      local ut st rss
-      ut="$(awk '{print $14}' /proc/$ZPERFD_PID/stat)"
-      st="$(awk '{print $15}' /proc/$ZPERFD_PID/stat)"
-      rss="$(awk '/VmRSS/{print $2}' /proc/$ZPERFD_PID/status)"
-      echo "$t,$((ut+st)),${rss:-NA}" >> "$OUT/zperfd.csv"
+    # zperfd CPU/RSS (stat'ta 14. ve 15. alan; ad bosluksuz: "(zperfd)")
+    if [ -n "$ZPERFD_PID" ] && read -r -a st 2>/dev/null < "/proc/$ZPERFD_PID/stat"; then
+      rss=NA
+      while read -r k v _; do
+        [ "$k" = "VmRSS:" ] && { rss="$v"; break; }
+      done < "/proc/$ZPERFD_PID/status"
+      echo "$t,$(( st[13] + st[14] )),$rss" >> "$OUT/zperfd.csv"
     fi
-    sleep 1
+    read -r -t 1 -u "$tick" _ || true
   done
 }
 
