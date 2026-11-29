@@ -8,6 +8,8 @@
 #   B  Yalniz zram  : zram takas aygiti var, politika YOK
 #   C  zperfd       : zram + politika, "Dengeli" profil
 #   D  zperfd (agr.): zram + politika, "Akilli Tahta" profili
+#   E  zperfd, reclaim YOK: C ile ayni, ama --no-reclaim (yalniz dondurma).
+#      Teshis senaryosu (B-M17): geri kazanimin kendisi mi zararli?
 #
 # Her senaryoda ayni yuk (tests/load/workload.sh) ve ayni on plan olceri
 # (tests/prober/interaction_prober) kosar; toplanan ham veri analyze.py'ye girer.
@@ -29,8 +31,8 @@
 set -u
 
 SCEN="${1:-}"; shift || true
-case "$SCEN" in A|B|C|D) ;; *)
-  echo "Kullanim: $0 A|B|C|D [--duration SN] [--mem-mb MB] [--procs N] [--start-delay SN]"; exit 1;; esac
+case "$SCEN" in A|B|C|D|E) ;; *)
+  echo "Kullanim: $0 A|B|C|D|E [--duration SN] [--mem-mb MB] [--procs N] [--start-delay SN]"; exit 1;; esac
 
 DURATION=60; MEM_MB=1800; PROCS=6; START_DELAY=3
 while [ $# -gt 0 ]; do
@@ -165,10 +167,11 @@ dmesg --clear 2>/dev/null || true   # OOM sayimi icin temizle
 case "$SCEN" in
   A) note "A: zram yok, zperfd yok" ;;
   B) setup_zram_manual ;;
-  C|D)
-     "$ZPERFD" --debug > "$OUT/zperfd.log" 2>&1 &
+  C|D|E)
+     zargs=""; [ "$SCEN" = "E" ] && zargs="--no-reclaim"
+     "$ZPERFD" --debug $zargs > "$OUT/zperfd.log" 2>&1 &
      ZPERFD_PID=$!
-     note "zperfd baslatildi (pid $ZPERFD_PID)"
+     note "zperfd baslatildi (pid $ZPERFD_PID) $zargs"
      sleep 2
      if [ "$SCEN" = "D" ]; then
        # Profili "Akilli Tahta"ya cek (saf stdlib istemci).
@@ -221,7 +224,7 @@ WL_PID=$!
 PROBER_PID=$!
 
 case "$SCEN" in
-  C|D)
+  C|D|E)
     register_apps | tee -a "$OUT/meta.txt"
     # Kontrol: zperfd gercekten yonetime aldi mi? (olmazsa olcum B'den farksiz cikar)
     sleep 1
@@ -237,7 +240,7 @@ cat "$OUT/prober_summary.txt" | tee -a "$OUT/meta.txt"
 
 wait "$WL_PID" 2>/dev/null
 case "$SCEN" in
-  C|D) frozen_n="$(grep -c 'sikistirildi ve donduruldu' "$OUT/zperfd.log" 2>/dev/null || true)"
+  C|D|E) frozen_n="$(grep -c 'sikistirildi ve donduruldu' "$OUT/zperfd.log" 2>/dev/null || true)"
        note "kademe 2 dondurma sayisi: ${frozen_n:-0}" ;;
 esac
 

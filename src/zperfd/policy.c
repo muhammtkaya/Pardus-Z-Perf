@@ -14,6 +14,7 @@
 
 static char g_focus[APP_NAME_MAX];
 static int  g_enabled = 1;
+static int  g_reclaim = 1;         /* --no-reclaim ile 0 (teshis, B-M17) */
 static char g_protected[512];      /* ZPERF_PROTECT: asla dondurulmayacak adlar */
 
 /* Enjekte edilen bagimliliklar (main.c baglar; birim testlerinde NULL). */
@@ -177,7 +178,7 @@ int policy_on_tier(int tier)
     int acted = 0;
 
     /* Kademe 1: odakta olmayan tum yonetilen uygulamalardan kucuk adim reclaim. */
-    for (int i = 0; i < applist_count(); i++) {
+    for (int i = 0; g_reclaim && i < applist_count(); i++) {
         app_t *a = applist_at(i);
         if (!a->used || !a->managed)
             continue;
@@ -202,7 +203,8 @@ int policy_on_tier(int tier)
              * Donmus bir cgroup'a memory.reclaim yazmak cekirdekte suresiz
              * bloke olup tek thread'li olay dongusunu (IPC + bakim + odak)
              * tamamen kilitleyebiliyor. Sira tersine cevrildi. */
-            cgroup_app_reclaim(v->name, pf->reclaim_step_t2);
+            if (g_reclaim)
+                cgroup_app_reclaim(v->name, pf->reclaim_step_t2);
             if (cgroup_app_freeze(v->name, 1) == 0) {
                 v->frozen = 1;
                 v->frozen_at_ms = util_now_ms();
@@ -214,6 +216,13 @@ int policy_on_tier(int tier)
     }
 
     return acted;
+}
+
+void policy_set_reclaim(int on)
+{
+    g_reclaim = on ? 1 : 0;
+    LOGI("Geri kazanim (memory.reclaim) %s",
+         g_reclaim ? "acik" : "KAPALI (yalniz dondurma)");
 }
 
 void policy_thaw(const char *name)

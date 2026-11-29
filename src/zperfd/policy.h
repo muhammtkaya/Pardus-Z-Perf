@@ -29,6 +29,9 @@ int policy_on_tier(int tier);
  * cozulen uygulama bellek ayirmaya devam edip sistemi yeniden kilitler. */
 void policy_maintenance(int tier);
 
+/* Teshis (B-M17): 0 verilirse memory.reclaim hic yazilmaz; yalniz dondurulur. */
+void policy_set_reclaim(int on);
+
 /* Arayuzden gelen "thaw" komutu: adiyla verilen donmus uygulamayi hemen cozer
  * (odakta olmasa bile). Donmus degilse veya yoksa hicbir sey yapmaz. */
 void policy_thaw(const char *name);
