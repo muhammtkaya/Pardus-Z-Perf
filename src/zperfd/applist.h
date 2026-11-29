@@ -20,6 +20,7 @@ typedef struct {
     long  frozen_at_ms;    /* donduruldugu an (periyodik cozme icin) */
     int   frozen;          /* 1 = su an donmus */
     int   never_freeze;    /* 1 = "asla dondurma" listesinde */
+    long  grace_until_ms;  /* elle cozulduyse bu ana kadar kurban secilmez */
     int   managed;         /* 1 = cgroup'a tasindi */
     int   used;            /* dahili: yuva dolu mu */
 } app_t;
