@@ -183,7 +183,7 @@ Uçtan uca test, politikanın mekanizmasını tek bir çalıştırmada gösteriy
 | Hedef | Ağır baskı | Orta baskı |
 |---|---|---|
 | H1: toplam takılma B'den ≥%30 düşük | **Tuttu** (C −%49, D −%45) | **Tutmadı** (fark yok ya da daha kötü) |
-| H2: OOM yok | Tuttu | Tuttu (63 çalıştırmanın hiçbirinde OOM yok) |
+| H2: OOM yok | Tuttu | Tuttu (35 geçerli çalıştırmanın hiçbirinde OOM yok) |
 | H3: PSI B'den düşük | Ölçülemedi (toplayıcı aç kaldı) | Ayırt edilemez |
 | H4: dönüş < 3 sn | Demoda elle ölçülecek | — |
 
