@@ -1,0 +1,99 @@
+# Ölçüm Planı (Aşama 2)
+
+**Karar (29.11):** Ölçümler `main`'deki araçların (`tests/measure/run.sh`, `tests/analysis/analyze.py`) tanımlarıyla yapılır. Aşama 1 önerisindeki tanımlardan farklar teknik raporda bu dokümandaki eşleştirme tablolarıyla açıklanır. Aşama 2 dokümanı, temel amaç ve özgün katkı korunduğu sürece kapsamın güncellenmesine izin veriyor.
+
+## 1. Ölçümden önce düzeltilmesi gereken: B-M12
+`run.sh` yükteki süreçleri servise bildirmiyor. Servis bir uygulamayı yalnızca odak bilgisiyle yönetime alıyor (`policy_on_focus`). Bu haliyle C ve D'de politika hiçbir uygulamaya dokunmaz ve sonuç B'den farklı çıkmaz. Raporun asıl kanıtı (politikanın etkisi) bu yüzden ortaya çıkmaz.
+
+**Gereken değişiklik:** Yalnızca C ve D'de, `run.sh` içinde, `pressure-e2e.sh`'deki yöntemle yapılır.
+1. Yük başladıktan sonra `workload.sh`'nin başlattığı her "uygulama" sürecini ayrı bir adla servise odak olarak bildir (`ZperfClient.send_focus(ad, pid)`). Bu süreçler yönetime alınır ve kendi cgroup'larına taşınır.
+2. En son odağı ön plan ölçerine (`interaction_prober`, örneğin "onplan" adıyla) ver. Yük süreçleri arka planda kalır; kademe 1'de sıkıştırılır, kademe 2'de dondurulur. Ön plandaki ölçer korunur. Bu, önerideki "ön plandaki uygulama korunur" senaryosunun karşılığıdır.
+3. Süreçlerin bellek ayırmaya başlamadan önce bildirilmesi gerekir. cgroup v2'de sayfalar taşınmaz (B-M05): `pressure-e2e.sh`'deki gibi bellek ayırma birkaç saniye geciktirilir.
+4. **Kontrol:** C/D çalıştırmasında `zperfd.log` içinde `Yonetime alindi: ...` satırları ve kademe 2'de `donduruldu` satırları görülmeli.
+
+## 2. Senaryolar ve öneriyle eşleştirme
+| `main` | Tanım (`run.sh`) | Öneride karşılığı | Not |
+|---|---|---|---|
+| **A** | zram yok, zperfd yok (disk takası) | B "Disk takası" | Pardus varsayılanı |
+| **B** | Yalnız zram: RAM'in %100'ü, lz4, öncelik 100; politika yok | C "zram-tools varsayılanı" | zram-tools varsayılanı RAM'in %50'sini ayırır. `main`'in B'si daha **güçlü** bir karşılaştırma noktası: C/D, B'yi geçerse bu temkinli bir sonuçtur. |
+| **C** | zperfd, "Dengeli" | D "Z-Performans" | zperfd de varsayılan olarak RAM'in %100'ü kadar zram kurar; **B ile aynı zram**. C ile B arasındaki fark yalnızca politikadan gelir. |
+| **D** | zperfd, "Akıllı Tahta" | (öneride yok) | Profil karşılaştırması: ek kazanç |
+| — | — | A "Takas yok" | `main`'de yok. Gerekirse `swapoff -a` ile elle eklenebilir; asıl karşılaştırma için gerekli değil. |
+
+**Asıl karşılaştırma:** C ve D'nin B'ye göre farkı. Önerideki "D'nin C'ye göre" ifadesinin karşılığı budur.
+
+## 3. Ölçütler ve öneriyle eşleştirme
+| Öneride | `analyze.py`'de | Durum |
+|---|---|---|
+| M1 Ön plandaki takılma süresi | **M1** Etkileşim takılması (ort/p95/p99/max, ms) | Doğrudan karşılık |
+| M2 Ağır baskı süresi (`full avg10 > 10`) | **M3** PSI (some/full ortalaması, `some > %20` süresi) | Benzer; eşik farklı, raporda belirtilir |
+| M3 Tepkisizliğe kadar açılabilen sekme sayısı | — | **Ölçülmüyor.** Yük sabit boyutlu ve sentetik. Raporda kapsam değişikliği olarak yazılır. |
+| M4 OOM ile kapanan süreç | **M5** OOM / kill sayısı | Doğrudan karşılık |
+| M5 Maliyet (CPU, takas trafiği, sıkıştırma) | **M2** pswpin, **M4** zram verimi, **M6** servis CPU/RSS | Daha ayrıntılı karşılık |
+| M6 Donmuş uygulamanın dönüş süresi | — | **Otomatik ölçülmüyor.** Demo sırasında elle (kronometre) ya da `zperfd.log` zaman damgalarıyla ölçülür. |
+
+**Başarı hedeflerinin yeniden ifadesi** (öneri: "M1'de en az %30 azalma, M3'te %20 artış, M4 = 0, M6 < 3 sn"):
+
+| Hedef | Ölçüt | Durum |
+|---|---|---|
+| H1 | C'nin (ve D'nin) **M1 p95** değeri B'ninkinden en az %30 düşük | Önerinin M1 hedefi |
+| H2 | C/D'de **M5 = 0** (OOM yok) | Önerinin M4 hedefi |
+| H3 | C/D'de PSI (M3) B'den düşük | Ek |
+| H4 | Donmuş uygulamanın dönüşü < 3 sn | Önerinin M6 hedefi; elle ölçülür |
+| — | Önerinin M3 (sekme sayısı) hedefi | Ölçülmedi; raporda gerekçesiyle yazılır |
+
+Hedef tutmazsa sonuç **olduğu gibi** raporlanır ve nedeni tartışılır.
+
+## 4. Test düzeneği
+- **Sanal makine:** Pardus 25.2 XFCE, **2 GB RAM, 2 sanal çekirdek**, VirtualBox CPU kullanım sınırı %40, disk bant genişliği 20 MB/s. Gerekirse ana bilgisayarda (makine kapalıyken), önce bellek ve CPU:
+  ```bash
+  VBoxManage modifyvm "Pardus25-XFCE" --memory 2048 --cpus 2 --cpuexecutioncap 40
+  ```
+  Sonra disk bant genişliği için bir grup oluşturun:
+  ```bash
+  VBoxManage bandwidthctl "Pardus25-XFCE" add HDD --type disk --limit 20M
+  ```
+  ve diski bu gruba bağlayın (`<VDI yolu>` yerine sanal diskin tam yolunu yazın):
+  ```bash
+  VBoxManage storageattach "Pardus25-XFCE" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "<VDI yolu>" --bandwidthgroup HDD
+  ```
+- **Hazırlık:** Ölçümden önce anlık görüntü ("olcum-temel") alınır. Derleme bir kez yapılır:
+  ```bash
+  make && make prober
+  ```
+- **Parametreler:**
+  - `--duration 120 --procs 6`
+  - `--mem-mb` değeri, ilk denemede B'de belirgin baskı (PSI `some` > %20) oluşacak şekilde seçilir (2 GB için başlangıç: 1800).
+  - Seçilen değer **sabitlenir** ve raporda yazılır.
+
+## 5. Yürütme
+1. **Tekrar ve sıra:** Her senaryo **en az 3 kez**. Sıra karıştırılır: `A B C D`, `B C D A`, `C D A B`. Toplam 12 çalıştırma, yaklaşık 45 dakika.
+2. **Çalıştırmalar arasında:** Mümkünse makineyi yeniden başlatın (ya da anlık görüntüye dönün). Değilse en azından takası boşaltın:
+   ```bash
+   sudo swapoff -a && sudo swapon -a
+   ```
+   ve sistemin durulması için 60 sn bekleyin.
+3. **Her çalıştırma:**
+   ```bash
+   sudo tests/measure/run.sh C --duration 120 --mem-mb 1800 --procs 6
+   ```
+   Çıktı `tests/measure/data/<senaryo>-<zaman>/` klasörüne yazılır. Bu klasör depoya **konmaz** (ham veri büyük). Yalnızca özet tablo ve grafikler rapora girer.
+4. **Analiz:**
+   ```bash
+   mkdir -p rapor && tests/analysis/analyze.py --out rapor/ tests/measure/data/*/ | tee rapor/tablo.txt
+   ```
+   Grafikler: `rapor/psi_some.png`, `m1_stall.png`, `m1_cdf.png`.
+
+## 6. Tamamlayıcı kanıt: `pressure-e2e.sh`
+Uçtan uca test, politikanın mekanizmasını tek bir çalıştırmada gösteriyor (29.11, Pardus 25.2):
+- Odaktaki B'ye hiç dokunulmadı.
+- Arka plandaki A, kademe 2'de dondurulup 300 MB'tan 140 MB'a sıkıştırıldı.
+- Kapanış temiz.
+
+`pressure-sonuc/timeline.csv` dosyasından çizilecek bir zaman serisi grafiği (A ve B bellek, PSI, dondurma anı) raporda "mekanizma" şekli olarak kullanılabilir. A–D ölçümü ise "etki" kanıtıdır.
+
+## 7. Geçerliliği tehdit eden etkenler (raporda yazılacak)
+- Sanal makine gerçek eski donanım değildir. Disk sınırı hızı taklit eder ama HDD arama gecikmesini taklit etmez.
+- Yük sentetiktir. Gerçek uygulamaların bellek erişim deseni farklıdır (`--apps` kipi gerçek uygulamalarla denenebilir; B-M13'e dikkat).
+- 3 tekrar istatistiksel olarak zayıftır. Küçük farklarda "anlamlı fark" iddiası yapılmaz.
+- Ana bilgisayarın arka plan yükü ölçümleri etkileyebilir.
