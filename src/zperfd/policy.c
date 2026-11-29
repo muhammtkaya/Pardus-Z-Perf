@@ -103,7 +103,7 @@ void policy_on_focus(const char *name, pid_t pid)
          * calisir. Freeze ise her kosulda calisir. */
         a = applist_add(name, pid);
         if (a) {
-            cgroup_app_create(name);
+            cgroup_app_create(name, pid);
             int moved = cgroup_app_move_tree(name, pid);
             a->managed = (moved > 0);
             LOGI("Yonetime alindi: %s (pid %d, %d surec tasindi)",
