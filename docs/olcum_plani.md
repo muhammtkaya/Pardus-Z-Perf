@@ -129,3 +129,18 @@ Uçtan uca test, politikanın mekanizmasını tek bir çalıştırmada gösteriy
 - zram oranı her senaryoda 64x çıktı: toplayıcı etkin aygıtı değil ilk zram aygıtını okuyordu. Önceki çalıştırmadan kalan boş `zram0` A'da bile okunuyordu.
 - **Düzeltme:** Toplayıcı artık yalnız bash yerleşikleriyle çalışıyor (döngüde fork yok). zram'ı `/proc/swaps`'taki etkin aygıttan okuyor. `analyze.py` 16 MB altındaki zram örneklerini saymıyor ve grafikte örnek olmayan aralıkları boş bırakıyor.
 - M1 (ölçerin kendi verisi) bu sorundan etkilenmez; §8 tablosu geçerli.
+
+## 9. İkinci tur (29.11, `--mem-mb 1400`, yeni toplayıcı)
+12 çalıştırma geçerli (C/D 7/7, OOM 0). Toplayıcı bu kez yeterli örnek aldı.
+
+| Senaryo | Toplam takılma (sn), ortalama (min–max) | B'ye göre | Max takılma (sn) | Süre (sn) |
+|---|---|---|---|---|
+| A | 122 (118–130) | −15% | 89 | 133 |
+| B | 143 (102–168) | — | 135 | 153 |
+| C | 155 (120–220) | +8% | 152 | 161 |
+| D | 181 (127–244) | +27% | 156 | 190 |
+
+- Orta baskıda da her çalıştırmada tek bir uzun kilitlenme (54–242 sn) var; toplam takılmanın neredeyse tamamı bu. 3 tekrarla B/C/D farkı ayırt edilemiyor; zperfd bu yükte fayda sağlamadı.
+- A, B'den iyi: zram'a RAM'in %100'ü ayrılınca sayfa önbelleği küçülüyor, programların kod sayfaları yavaş diskten tekrar tekrar okunuyor. zram bunu engellemez.
+- **Neden araştırıldı (B-M16):** zperfd'nin 5 sn'lik periyodik işi, kilitlenme boyunca beklenenin %5–60'ı kadar yapılabildi. Servis kendisi de takılıyordu. Ayrıca uyanınca süresi dolmuş tüm donmuş uygulamaları birden çözüyordu.
+- **Düzeltme sonrası (B-M16 PR'ı):** 2. tur C ve D yeniden ölçülür (A ve B değişmez, tekrar gerekmez). Raporda üç aşama gösterilir: ilk sonuç → teşhis → düzeltme sonrası.

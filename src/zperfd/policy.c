@@ -239,10 +239,19 @@ void policy_set_never_freeze(const char *name, int on)
         policy_thaw(name);
 }
 
-void policy_maintenance(void)
+void policy_maintenance(int tier)
 {
     if (!g_enabled)
         return;
+
+    /* Olcum bulgusu (B-M16): cozme eskiden baskidan bagimsizdi. Agir baskida
+     * servis dakikalarca calisamayinca, ilk uyanista TUM donmus uygulamalar
+     * (suresi coktan dolmus) birden cozuluyor ve sistem yeniden kilitleniyordu.
+     * Kademe 2 surerken cozme ertelenir; baski dusunce yapilir. */
+    if (tier >= 2) {
+        LOGD("Periyodik coz ertelendi (kademe %d)", tier);
+        return;
+    }
 
     const profile_t *pf = profile_current();
     long now = util_now_ms();
