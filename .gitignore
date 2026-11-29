@@ -5,6 +5,9 @@ __pycache__/
 *.pyc
 tests/report/data/*.raw
 
+# Editor / IDE ayarlari (kisisel; depoya girmemeli)
+.vscode/
+
 # debhelper / dpkg-buildpackage ciktilari (paketleme sirasinda uretilir)
 packaging/debian/.debhelper/
 packaging/debian/zperf/

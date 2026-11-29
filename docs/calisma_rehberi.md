@@ -65,6 +65,36 @@ Yine de **iki üye de tüm boru hattını** bilmeli; aşağıdaki sıra ortak ok
 - `some` ile `full` farkı nedir? Hangisi daha ağır baskı?
 - 15 GB RAM'li makinede `avg10` neden hep 0? (bkz. B-M06)
 
+<details>
+<summary>Cevaplar (önce kendin düşün)</summary>
+
+1. **Neden doğrudan "%25" eşik olamıyor?** İki sebep var. (a) PSI tetikleyicisi
+   yüzde değil, **mutlak durma süresi** ister: "şu `pencere` içinde toplam şu
+   kadar mikrosaniye durma birikirse uyandır" (bkz. `psi_register`,
+   [psi.c](../src/zperfd/psi.c)). (b) Çekirdek, bu eşiği pencerenin **en fazla
+   ~%10'u** ile sınırlar; daha yükseği `EINVAL` verir (**B-M04**). Yani
+   tetikleyici "%25 baskı"yı doğrudan ifade **edemez**. Çözüm: düşük eşikli bir
+   **"uyandırma"** tetikleyicisi kurulur; baskı olunca `epoll` uyanır, **sonra**
+   `avg10` okunup gerçek kademe (`%10`, `%25` …) hesaplanır. Yani %25 kıyası
+   tetikleyicide değil, uyandıktan sonra `classify_tier`'da yapılır.
+
+2. **`some` ile `full` farkı — hangisi daha ağır?** İkisi de
+   `/proc/pressure/memory` satırlarıdır. `some` = **en az bir** görev bellek
+   bekleyerek duraksadı (sistem hâlâ iş yapabiliyor olabilir). `full` = **tüm**
+   çalışabilir görevler aynı anda bellek yüzünden durdu — hiç kimse ilerleyemiyor.
+   Dolayısıyla **`full` daha ağır baskıdır**; bu yüzden kademe 2 eşiğinde `full`
+   için çok daha düşük bir yüzde (ör. `%5`) yeterken, `some` için daha yüksek
+   (ör. `%25`) gerekir (bkz. "Anahtar fikirler" md.2).
+
+3. **15 GB RAM'li makinede `avg10` neden hep 0?** Çünkü o kadar bol RAM'de
+   süreçler bellek **beklemek zorunda kalmıyor** — yani hiç "durma" (stall)
+   olmuyor, `some/full avg10` sıfır kalıyor (**B-M06**). PSI ancak gerçek bellek
+   darlığında artar. Bu nedenle geliştirme makinesinde baskı **yapay** üretilir:
+   `stress-ng`, `MemoryHigh=400M`'lık bir cgroup'a hapsedilerek çalıştırılır; ya
+   da ölçüm için 2 GB'lık bir sanal makine kullanılır.
+
+</details>
+
 ---
 
 ## Aşama 2 — Çalışan process'leri algıla
@@ -96,6 +126,37 @@ Yine de **iki üye de tüm boru hattını** bilmeli; aşağıdaki sıra ortak ok
 - `zperfd` neden kendini cgroup'a taşımamalı? Taşısaydı ne olurdu?
 - "Süreç ağacı" neden sadece kök PID değil?
 
+<details>
+<summary>Cevaplar (önce kendin düşün)</summary>
+
+1. **Chrome'a tıklayınca servise ne gider?** Ajan ([focus.py](../src/agent/zperf_agent/focus.py)),
+   libwnck ile odak penceresinin değiştiğini görür; pencere adını küçük harfe
+   çevirip sadeleştirir (ör. `google-chrome`), PID'ini alır ve `/run/zperf.sock`
+   üzerinden tek satır (compact + `\n`) gönderir
+   ([ipc.py](../src/agent/zperf_agent/ipc.py) `send_focus`):
+
+   ```json
+   {"type":"focus","name":"google-chrome","pid":12345}
+   ```
+
+2. **`zperfd` neden kendini cgroup'a taşımamalı? Taşısaydı ne olurdu?** Kendini bir
+   uygulama cgroup'una taşısaydı ve o cgroup kademe 2'de **dondurulsaydı**, servis
+   **kendi kendini dondururdu** → artık çalışamaz, dolayısıyla hiçbir şeyi
+   **çözemez** → sistem kalıcı kilitlenir. Özellikle test uygulaması zperfd'nin
+   terminalinden başlatıldığında (zperfd onun alt süreci olduğunda) gerçek bir
+   risk. Kod bunu `getpid()` kontrolüyle engeller: kendi PID'ini taşıma dışı
+   bırakır ([cgroup.c](../src/zperfd/cgroup.c) `cgroup_app_move_tree`).
+
+3. **"Süreç ağacı" neden sadece kök PID değil?** Çünkü modern bir uygulama tek
+   süreç değildir: Chrome gibi programlar bir ana süreç + onlarca alt süreç
+   (sekme/render, GPU, yardımcılar) açar ve belleği bu **tüm ağaca** yayılır.
+   Sadece kök PID'i gruba koyarsan alt süreçler **grubun dışında** kalır; çalışıp
+   bellek tüketmeye devam eder, dondurma/sıkıştırma işe yaramaz. Bu yüzden
+   `cgroup_app_move_tree`, `/proc`'u tarayıp kökün **tüm soyunu** gruba taşır
+   ([cgroup.c](../src/zperfd/cgroup.c)). Tek istisna: zperfd'nin kendisi (bkz. 2).
+
+</details>
+
 ---
 
 ## Aşama 3 — Dondur (ve sıkıştır)
@@ -126,6 +187,30 @@ Yine de **iki üye de tüm boru hattını** bilmeli; aşağıdaki sıra ortak ok
 - Kademe 2'de iki büyük uygulama varsa hangisi önce donar? Neden?
 - Sıralamayı (dondur→sıkıştır) tersine çevirmek neden tehlikeli?
 - Odaktaki uygulama neden hiç donmaz?
+
+<details>
+<summary>Cevaplar (önce kendin düşün)</summary>
+
+1. **Hangisi önce donar?** O an **daha çok bellek tüketen** uygulama. `pick_victim`,
+   aday uygulamalar arasından en yüksek güncel `memory.current` değerine sahip
+   olanı seçer ([policy.c](../src/zperfd/policy.c) `pick_victim`). Bellek her
+   çağrıda yeniden okunduğu için "büyük" olmak anlıktır (bilinçli tasarım, **B-M07**).
+
+2. **Sıralamayı tersine çevirmek neden tehlikeli?** `memory.reclaim`, çekirdeğe
+   "bu cgroup'tan belleği **geri al**" diyen **senkron** bir yazımdır: iş bitene
+   kadar `write()` geri dönmez. Cgroup **donmuşsa** içindeki süreçler askıda
+   olduğu için reclaim ilerleyemez ve çağrı **süresiz asılı** kalır. `zperfd`
+   tek iş parçacıklı olduğundan bu, olay döngüsünü (IPC + bakım + odak) tamamen
+   kilitler — servis hiçbir komuta cevap veremez. Bu yüzden sıra **önce canlıyken
+   sıkıştır, sonra dondur** olacak şekilde ters çevrildi (**B-M02**,
+   [policy.c](../src/zperfd/policy.c) `policy_on_tier`).
+
+3. **Odaktaki uygulama neden hiç donmaz?** Çünkü kurban **adayları** arasında
+   sayılmaz: `pick_victim` odaktaki ismi (ayrıca donmuş, "asla dondurma" işaretli
+   ve korunan uygulamaları) listeden eler. Aday olmayan uygulama hiç
+   dondurulmaz.
+
+</details>
 
 ---
 
