@@ -40,7 +40,7 @@ varılan) · *Doldurulacak* (henüz ölçülmedi).
 
 | Kimlik | İyileştirme | Dosya | Gerekçe |
 |---|---|---|---|
-| I-01 | `ExecStopPost` ile **thaw-all** güvenlik ağı + `OOMScoreAdjust=-900` | [systemd/zperfd.service](../systemd/zperfd.service) | Servis `SIGKILL`/çökme ile kapanırsa kendi cleanup'ı çalışmaz; donuk uygulama kalabilir (R-09). |
+| I-01 | ~~`ExecStopPost` ile **thaw-all** güvenlik ağı + `OOMScoreAdjust=-900`~~ **Yapıldı:** `ExecStopPost=-/usr/sbin/zperfd --cleanup`, `OOMScoreAdjust=-900` (servis de `oom_score_adj`'i kendisi ayarlar, B-M16). Pardus'ta `kill -9` ile denenecek. | [systemd/zperfd.service](../systemd/zperfd.service) | Servis `SIGKILL`/çökme ile kapanırsa kendi cleanup'ı çalışmaz; donuk uygulama kalabilir (R-09). |
 | I-02 | ~~**Açılışta thaw-all** (önceki çökmeden kalan donuk cgroup'ları çöz)~~ **Yapıldı (PR #1):** `cgroup_init` önceki çalışmadan kalan grupları çözüp süreçleri oturumlarına geri koyuyor. | [cgroup.c](../src/zperfd/cgroup.c) | Çökme sonrası temiz başlangıç. |
 | I-03 | **`MemAvailable` tabanlı ek algılama** (yalnız PSI değil) | [policy.c](../src/zperfd/policy.c) | OOM'a yaklaşırken (M4) PSI geç kalabilir. |
 | I-04 | Kurban seçiminde **LRU'yu ikincil ölçüt** olarak geri ekleme seçeneği | [policy.c](../src/zperfd/policy.c) | B-M07; öneriyle tam uyum isteniyorsa. |

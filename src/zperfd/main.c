@@ -54,6 +54,7 @@ static unsigned      g_ram_percent = 100;
 static int           g_swap_prio   = 100;
 static int           g_setup_zram  = 1;
 static int           g_no_reclaim  = 0;   /* teshis: --no-reclaim (B-M17) */
+static int           g_cleanup     = 0;   /* --cleanup: yalniz temizle ve cik */
 
 static void usage(const char *prog)
 {
@@ -64,6 +65,8 @@ static void usage(const char *prog)
         "  --swap-prio <n>     zram takas onceligi (varsayilan: 100)\n"
         "  --no-zram           zram kurmadan yalnizca PSI izle\n"
         "  --no-reclaim        memory.reclaim yapma; yalniz dondur (teshis)\n"
+        "  --cleanup           kalan uygulama gruplarini coz, sureclerini\n"
+        "                      oturumlarina geri koy ve cik (ExecStopPost)\n"
         "  --debug             ayrintili gunluk\n"
         "  --help              bu yardim\n",
         prog);
@@ -77,6 +80,7 @@ static int parse_args(int argc, char **argv)
         { "swap-prio",   required_argument, 0, 'p' },
         { "no-zram",     no_argument,       0, 'n' },
         { "no-reclaim",  no_argument,       0, 'R' },
+        { "cleanup",     no_argument,       0, 'c' },
         { "debug",       no_argument,       0, 'd' },
         { "help",        no_argument,       0, 'h' },
         { 0, 0, 0, 0 },
@@ -89,6 +93,7 @@ static int parse_args(int argc, char **argv)
         case 'p': g_swap_prio = atoi(optarg); break;
         case 'n': g_setup_zram = 0; break;
         case 'R': g_no_reclaim = 1; break;
+        case 'c': g_cleanup = 1; break;
         case 'd': log_set_level(LOG_DEBUG_); break;
         case 'h': usage(argv[0]); exit(0);
         default:  usage(argv[0]); return -1;
@@ -280,6 +285,17 @@ int main(int argc, char **argv)
     if (geteuid() != 0) {
         LOGE("zperfd root yetkisiyle calismalidir.");
         return 1;
+    }
+
+    /* Guvenlik agi (I-01): servis SIGKILL/cokme ile oldugunde kendi temizligi
+     * calismaz ve uygulamalar donuk kalabilir. systemd ExecStopPost bu kipi
+     * calistirir: cgroup_init onceki calismadan kalan gruplari cozer, surecleri
+     * oturumlarina geri koyar ve bos gruplari siler. zram'a dokunulmaz (etkin
+     * bir takas aygitini aniden kapatmak bellegi bosaltmaya zorlar). */
+    if (g_cleanup) {
+        int crc = cgroup_init();
+        LOGI("--cleanup: %s", crc == 0 ? "kalan gruplar temizlendi" : "cgroup v2 yok");
+        return crc == 0 ? 0 : 1;
     }
 
     LOGI("zperfd baslatiliyor.");

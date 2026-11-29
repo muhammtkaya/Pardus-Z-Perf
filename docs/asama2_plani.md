@@ -6,7 +6,7 @@
 
 **Kaynak:** `BIL461-Proje-Asama2.pdf` (Aşama 2 dokümanı) ve teslim edilen Aşama 1 önerisi (17 Kasım).
 
-## 1. Durum (29 Kasım)
+## 1. Durum (29 Kasım akşamı)
 | Aşama 2 şartı | Durum |
 |---|---|
 | Temel işlevler çalışıyor | Servis, ajan, arayüz, profiller, polkit hazır. Pardus 25.2'de birim testleri 6/6, `pressure-e2e.sh` GEÇTİ. polkit/oturum hatası PR #1 ile düzeldi (B-M11). |
@@ -15,18 +15,21 @@
 | Görev ve sorumluluklar somut | Raporda yazılacak (§3, [teknik rapor planı](teknik_rapor_plani.md)). |
 | Kaynak kod ve bağımlılıklar | Depo hazır. Zip yapısı: §5. |
 | README | Aşama 2'nin istediği başlıklara göre güncellendi (bu dal). Temiz makinede denenmesi gerekiyor. |
-| Teknik rapor | **Başlanmadı.** Plan: [teknik_rapor_plani.md](teknik_rapor_plani.md) |
+| Ölçümler | **Tamamlandı** (K1, K2). Sonuç ve teşhis: [olcum_plani.md](olcum_plani.md) §8–12. |
+| Teknik rapor | Bölüm 7 taslağı hazır ([rapor/7_test_ve_degerlendirme.md](rapor/7_test_ve_degerlendirme.md)); diğer bölümler başlanmadı. Plan: [teknik_rapor_plani.md](teknik_rapor_plani.md) |
 | 8–10 dakikalık demo videosu ve `VIDEO_LINK.txt` | **Başlanmadı.** Senaryo: [demo_ve_sunum.md](demo_ve_sunum.md) |
 
 ## 2. Kalan teknik işler
 | # | İş | Neden | Önerilen sorumlu |
 |---|---|---|---|
-| K1 | `run.sh`'nin yük süreçlerini servise bildirmesi (B-M12) | Bu olmadan C/D ölçümü politikanın etkisini göstermez | Furkan (betiğin yazarı) |
-| K2 | A–D ölçümleri, her biri ×3, ve analiz ([ölçüm planı](olcum_plani.md)) | Raporun "Test ve değerlendirme" bölümü | Melih (sanal makine), Furkan (yorum) |
-| K3 | `zperfd.service`: `ExecStopPost` ile thaw-all + `OOMScoreAdjust` (I-01) | Servis `SIGKILL` ile ölürse; şu an yeniden başlarken `cgroup_init` kalanları çözüyor, ama `ExecStopPost` hemen çözer | Furkan |
+| K1 | ~~`run.sh`'nin yük süreçlerini servise bildirmesi (B-M12)~~ **Yapıldı** (PR #3) | | |
+| K2 | ~~A–D ölçümleri ve analiz~~ **Yapıldı** (29.11; PR #4–#7). Furkan: sonuçları ve rapor bölüm 7'yi okuyup yoruma katılmalı. | Raporun "Test ve değerlendirme" bölümü | Melih, Furkan (yorum) |
+| K3 | `zperfd.service`: `ExecStopPost` + `OOMScoreAdjust` (I-01). **Kod yazıldı** (`zperfd --cleanup`); kalan: Pardus'ta `kill -9` testi | Servis `SIGKILL` ile ölürse donmuş uygulamalar hemen çözülür | Melih (test) |
 | K4 | `.deb`'i temiz Pardus'a kurup servis, autostart ve menüyü doğrulamak | README ve demo bu yolu kullanacak | Melih |
 | K5 | X11'de dondurmanın compositor'ı kilitlemediğini test etmek | Kullanıcı deneyimi riski | Melih |
 | K6 | `audio.c`'nin PipeWire ile çalışması (I-05) | Servis root; kullanıcının ses sunucusuna erişemeyebilir | Furkan |
+| K8 | Donmuş uygulamanın dönüş süresi (H4, < 3 sn) | Önerinin M6 hedefi; otomatik ölçülmüyor | Melih (K7 sırasında kronometreyle) |
+| K9 | README'ye son değişiklikler: `--cleanup`, `--no-reclaim`, E senaryosu, zaman damgalı günlük, `mlockall` | README güncel olmalı | Melih (K4 ile birlikte) |
 | K7 | Arayüz ve ajanın elle kontrolü: odak, bildirim, "asla dondurma" düğmesi | CHECKLIST satır 132 | Melih |
 
 **Kapsam daraltma sırası (gecikme olursa):** Önce K6 (ses) kısıt olarak raporlanır, sonra K5. **K1 ve K2 kesilmez.**

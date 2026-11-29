@@ -1,6 +1,9 @@
 # Pardus Z-Performans — Yapıldı / Yapılacak Listesi
 
-Son güncelleme: 2026-11-16 — **Pardus 25.2 bare-metal doğrulaması** (çekirdek
+Son güncelleme: 2026-11-29 — ölçümler tamamlandı (PR #3–#8), ExecStopPost eklendi.
+Kalan işler ve takvim: [docs/asama2_plani.md](docs/asama2_plani.md) §2–3.
+
+Önceki güncelleme: 2026-11-16 — **Pardus 25.2 bare-metal doğrulaması** (çekirdek
 6.12.57, XFCE/X11, 16 GB RAM) + IPC yetkilendirme (SO_PEERCRED + polkit) +
 .desktop/autostart + ajan yeniden bağlanma + uçtan uca baskı testi + .deb.
 
@@ -183,11 +186,20 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
       çalışmadan kalan gruplar çözülüyor. Pardus 25.2: birim testleri 6/6,
       `pressure-e2e.sh` GEÇTİ, ajan açıkken arayüzden ayar değiştirme çalışıyor.
 - [ ] X11'de bir uygulamayı dondurmanın compositor'ı kilitlemediğini test et
-- [ ] `sudo tests/measure/run.sh` ile A/B/C/D ölçümlerini al, `analyze.py` ile M1–M6
-      (`run.sh` artık C/D'de yük süreçlerini servise bildiriyor, B-M12 düzeltildi;
-      her C/D çalıştırmasında `meta.txt`'deki "yonetime aldi" satırını kontrol edin.)
-      Plan ve öneriyle eşleştirme: [docs/olcum_plani.md](docs/olcum_plani.md)
-- [ ] `systemd/zperfd.service`: `ExecStopPost` ile thaw-all + `OOMScoreAdjust` (I-01)
+- [x] **A–E ölçümleri** (29.11, sanal makine 2 GB / CPU %40 / disk 11,6 MB/s;
+      35 geçerli çalıştırma, OOM 0). Ağır baskıda (1800 MB) C/D toplam takılmayı
+      ~yarıya indirdi (Mann-Whitney p ≈ 0,012); orta baskıda (1400 MB) fayda yok.
+      Sonuçlar ve teşhis: [docs/olcum_plani.md](docs/olcum_plani.md) §8–12,
+      rapor taslağı: [docs/rapor/7_test_ve_degerlendirme.md](docs/rapor/7_test_ve_degerlendirme.md)
+  - [x] Yük süreçleri servise bildiriliyor (B-M12, PR #3)
+  - [x] Ölçer gecikmeyi biriktirmiyor (B-M14, PR #3)
+  - [x] Analiz: toplam takılma, senaryo özeti; ağır baskıda yüzdelikler yanıltıcı (B-M15, PR #4)
+  - [x] Toplayıcı fork'suz, zram etkin aygıttan (PR #4)
+  - [x] Baskı sürerken periyodik çözme yok; servis `mlockall` + nice −10 + `oom_score_adj` −900 (B-M16, PR #5)
+  - [x] Zaman damgalı günlük, `--no-reclaim`, E senaryosu; reclaim suçsuz, kilitlenme sistem genelinde (B-M17, PR #6–#7)
+- [~] `systemd/zperfd.service`: `ExecStopPost=-/usr/sbin/zperfd --cleanup` (kalan
+      grupları çözer, süreçleri oturumlarına geri koyar) + `OOMScoreAdjust=-900` (I-01).
+      WSL'de derlendi. **Kalan:** Pardus'ta `kill -9` testi (K3).
 - [x] `.deb` üret (`ln -sfn packaging/debian debian && dpkg-buildpackage -us -uc -b`)
       → BAŞARILI. Düzeltilenler: dpkg `CFLAGS` `-D_GNU_SOURCE`'u eziyordu (derleme
       kırılıyordu); Depends'e `python3-gi-cairo` (grafik), `polkitd` (pkcheck),
