@@ -135,9 +135,7 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
 > [docs/asama2_plani.md](docs/asama2_plani.md).
 
 ### Pardus XFCE/X11'de çalıştırma (bare metal)
-- [~] Ajan + arayüz gerçek XFCE oturumunda: ikisi de normal kullanıcıyla
-      açılıyor (çökme yok). **Kalan:** canlı servisle elle doğrulama (libwnck odak,
-      event→bildirim, profil/anahtar, "asla dondurma" düğmesi)
+- [x] Ajan + arayüz gerçek XFCE oturumunda; canlı servisle elle doğrulandı (K7, aşağıda)
 - [x] **Soket yetkisi**: önceden `root 0755` idi → normal kullanıcı GUI/ajan
       BAĞLANAMIYORDU (testler root'la koştuğu için görünmüyordu). Düzeltildi.
 - [x] `.desktop` dosyaları: `data/zperf-gui.desktop` (menü) +
@@ -185,7 +183,14 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
       süreçler eski cgroup'larına (`session-N.scope`) dönüyor; açılışta önceki
       çalışmadan kalan gruplar çözülüyor. Pardus 25.2: birim testleri 6/6,
       `pressure-e2e.sh` GEÇTİ, ajan açıkken arayüzden ayar değiştirme çalışıyor.
-- [ ] X11'de bir uygulamayı dondurmanın compositor'ı kilitlemediğini test et
+- [x] X11'de dondurmanın pencere yöneticisini kilitlemediği (K5, 29.11): Mousepad
+      donukken pencere taşıma/simge durumu/Alt+Tab/çalışma alanı akıcı; donuk
+      uygulamaya yazılamadı, tuşlar çözülünce geldi. İlk denemede B-M19 bulundu (PR #11).
+- [x] Arayüz + ajan canlı servisle (K7, 29.11): odak, "asla dondurma", profil
+      Ofis↔Dengeli, yönetim anahtarı, "Çöz" düğmesi, bildirimler; polkit reddi yok.
+      "Çöz" baskı altında etkisizdi → 60 sn koruma (B-M20, PR #12), doğrulandı.
+- [x] Dönüş süresi (K8/H4, 29.11): servis odaktan sonra 0–4 ms'de çözüyor (14 ölçüm).
+      Kullanıcının algıladığı süre: [kronometre ölçümleri eklenecek]
 - [x] **A–E ölçümleri** (29.11, sanal makine 2 GB / CPU %40 / disk 11,6 MB/s;
       35 geçerli çalıştırma, OOM 0). Ağır baskıda (1800 MB) C/D toplam takılmayı
       ~yarıya indirdi (Mann-Whitney p ≈ 0,012); orta baskıda (1400 MB) fayda yok.

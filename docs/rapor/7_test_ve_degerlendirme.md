@@ -41,8 +41,8 @@ arama gecikmesini taklit etmez (7.6).
 | `test_agent_reconnect.py` | Servis yeniden başlayınca ajanın 3 sn içinde yeniden bağlanması, son odağı yeniden göndermesi | Geçti (16.11, Pardus 25.2) |
 | `test_agent_ipc.py` | Ajan istemcisinin protokolü (durum, odak, ayar komutları) | [çalıştırılıp yazılacak] |
 | `pressure-e2e.sh` (uçtan uca) | Gerçek servis, iki yönetilen uygulama, bellek sınırlı bir systemd scope içinde `stress-ng` | **Geçti** (4/4 doğrulama + polkit ve yetki denetimi) |
-| Elle: arayüz ve ajan | Profil değiştirme, "asla dondurma", odak değişince çözme | [K7: yapılacak] |
-| Elle: compositor | XFCE pencere yöneticisi hiç dondurulmuyor | [K5: yapılacak] |
+| Elle: arayüz ve ajan (K7) | Arayüzün açılması, odak izleme, "asla dondurma", profil, yönetim anahtarı, "Çöz" düğmesi, bildirimler | **Geçti** (29.11). Ayar komutlarının hiçbiri polkit tarafından reddedilmedi. Bu test sırasında iki hata bulundu ve düzeltildi (B-M19, B-M20). |
+| Elle: pencere yöneticisi (K5) | Bir uygulama donukken pencere taşıma, simge durumu, Alt+Tab, çalışma alanı | **Geçti** (29.11). Masaüstü akıcı kaldı; donuk uygulamaya yazılamadı, tuşlar çözülünce işlendi. İlk denemede B-M19 bulundu. |
 
 Birim testlerinin altısı da Pardus 25.2'de geçti (`make test`). Bunlardan ikisi
 gerçek cgroup arayüzünü kullandığı için root gerektirir.
@@ -64,6 +64,12 @@ serisini (A ve B'nin belleği, PSI, dondurma anı) gösterir. [Şekil 3:
 
 Bu test, politikanın **mekanizmasının** doğru çalıştığını gösterir. Politikanın
 kullanıcıya **etkisini** 7.3–7.5'teki ölçümler sınar.
+
+**Elle testlerde bulunan hatalar (B-M19, B-M20).** Pencere yöneticisi testinde (K5) donmuş bir uygulamaya hâlâ yazılabildiği görüldü. İki neden vardı:
+- Uygulama kapatılıp yeniden açılınca servis yalnızca süreç numarasını güncelliyor, yeni süreci uygulamanın grubuna taşımıyordu.
+- Panel menüsüne tıklamak, panel eklenti sürecini (`wrapper-2.0`) bir uygulama gibi yönetime alıyordu; menüden açılan uygulamalar da onun grubunu miras alıyordu.
+
+Yeni süreç artık gruba taşınıyor; ajan panel, masaüstü ve menü pencerelerini bildirmiyor. Dönüş süresi testinde (K8) ise arayüzdeki "Çöz" düğmesiyle çözülen uygulamanın baskı altında 0,1–1 sn içinde yeniden dondurulduğu görüldü; elle çözülen uygulama artık 60 sn boyunca kurban seçilmiyor. Her iki düzeltme de Pardus'ta yeniden denendi: yeni süreç gruba alındı, elle çözülen uygulama 61 sn sonra yeniden donduruldu. Bu hatalar ölçümleri etkilemedi: ölçüm betiği her çalıştırmada servisi yeniden başlatıyor ve her yükü yeni bir adla bildiriyor.
 
 **Test sırasında bulunan hata (B-M11).** İlk uçtan uca denemede, servis yönettiği
 uygulamaları kök düzeydeki `/sys/fs/cgroup/zperf.slice` altına taşıyordu. Bu
@@ -118,7 +124,7 @@ cgroup'a taşınmadığı için bu sıra önemlidir (B-M05).
 
 Önerideki "tepkisizliğe kadar açılabilen sekme sayısı" ölçülmedi, çünkü yük
 sentetik ve sabit boyutlu. "Donmuş uygulamanın dönüş süresi" otomatik
-ölçülmedi; demoda elle ölçülecek (H4).
+ölçülmedi. Bu süre, gerçek bellek baskısı altında (`stress-ng`, `MemoryHigh=400M`) elle ölçüldü (H4, 7.4).
 
 **Tekrar ve sıra.** Her yapılandırma 3 kez çalıştırıldı. Sıra karıştırıldı (`A B C D`,
 `B C D A`, `C D A B`). Çalıştırmalar arasında takas boşaltıldı, önbellek temizlendi
@@ -180,7 +186,7 @@ sonucu disk takası (A) verdi.
 | H1: toplam takılma B'den en az %30 düşük | **Tuttu** (−%49 / −%45) | **Tutmadı** |
 | H2: OOM yok | Tuttu | Tuttu (35 geçerli çalıştırmanın hiçbirinde OOM yok) |
 | H3: PSI B'den düşük | Ölçülemedi (7.5, toplayıcı) | Ayırt edilemez |
-| H4: donmuş uygulamanın dönüşü < 3 sn | [demoda elle ölçülecek] | — |
+| H4: donmuş uygulamanın dönüşü < 3 sn | **Tuttu.** Servis odak bildiriminden sonra 0–4 ms'de çözüyor (14 ölçüm, iki oturum); kullanıcının algıladığı süre [kronometre: x, y, z sn] | — |
 
 ## 7.5 Olumsuz sonucun teşhisi
 

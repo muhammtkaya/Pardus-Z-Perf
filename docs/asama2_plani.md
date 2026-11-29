@@ -26,11 +26,11 @@
 | K2 | ~~A–D ölçümleri ve analiz~~ **Yapıldı** (29.11; PR #4–#7). Furkan: sonuçları ve rapor bölüm 7'yi okuyup yoruma katılmalı. | Raporun "Test ve değerlendirme" bölümü | Melih, Furkan (yorum) |
 | K3 | ~~`zperfd.service`: `ExecStopPost` + `OOMScoreAdjust` (I-01)~~ **Yapıldı ve doğrulandı** (PR #9; 29.11 `kill -9` testi, B-M18) | | |
 | K4 | `.deb`'i temiz Pardus'a kurup servis, autostart ve menüyü doğrulamak | README ve demo bu yolu kullanacak | Melih |
-| K5 | X11'de dondurmanın compositor'ı kilitlemediğini test etmek | Kullanıcı deneyimi riski | Melih |
+| K5 | ~~X11'de dondurmanın compositor'ı kilitlemediği~~ **Yapıldı** (29.11; B-M19 bulundu ve düzeltildi) | | |
 | K6 | `audio.c`'nin PipeWire ile çalışması (I-05) | Servis root; kullanıcının ses sunucusuna erişemeyebilir | Furkan |
-| K8 | Donmuş uygulamanın dönüş süresi (H4, < 3 sn) | Önerinin M6 hedefi; otomatik ölçülmüyor | Melih (K7 sırasında kronometreyle) |
+| K8 | ~~Donmuş uygulamanın dönüş süresi (H4)~~ **Yapıldı**: servis 0–4 ms. Kalan: kronometre ölçümlerini rapora yazmak | | Melih |
 | K9 | README'ye son değişiklikler: `--cleanup`, `--no-reclaim`, E senaryosu, zaman damgalı günlük, `mlockall` | README güncel olmalı | Melih (K4 ile birlikte) |
-| K7 | Arayüz ve ajanın elle kontrolü: odak, bildirim, "asla dondurma" düğmesi | CHECKLIST satır 132 | Melih |
+| K7 | ~~Arayüz ve ajanın elle kontrolü~~ **Yapıldı** (29.11; B-M20 bulundu ve düzeltildi) | | |
 
 **Kapsam daraltma sırası (gecikme olursa):** Önce K6 (ses) kısıt olarak raporlanır, sonra K5. **K1 ve K2 kesilmez.**
 
