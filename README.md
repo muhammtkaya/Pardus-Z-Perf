@@ -108,9 +108,10 @@ Ardından oturumu kapatıp açın.
 |---|---|
 | Servisin durumu | `systemctl status zperfd` |
 | Servis günlüğü (canlı) | `journalctl -u zperfd -f` |
-| zram takası | `swapon --show` |
+| zram takası | `cat /proc/swaps` (normal kullanıcıda `swapon` PATH'te değildir) |
 | Denetim arayüzü | Menü → **Pardus Z-Performans**, ya da `zperf-gui` |
 | Odak ajanı (elle) | `zperf-agent` (normalde oturumla otomatik başlar) |
+| Yönetilen uygulamaların grupları | `ls /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/` |
 
 ### Geliştirme kipi (kurmadan)
 Derleyin:
@@ -134,10 +135,13 @@ sudo cp polkit/org.pardus.zperf.policy /usr/share/polkit-1/actions/
 ```
 
 Servisin beklenen davranışı:
-- Açılışta bir zram takas aygıtı kurulur (`/proc/swaps` içinde görünür).
-- Her 5 saniyede bir `some`/`full` baskı yüzdeleri günlüğe yazılır.
-- Baskı yükseldiğinde `>> BASKI OLAYI: kademe N` satırları düşer.
-- `Ctrl+C` (SIGINT) ile kapanınca tüm uygulamalar çözülür ve kendi oturum cgroup'larına geri konur; zram aygıtı sökülür.
+- Günlük satırları, servis başlangıcından itibaren saniye cinsinden bir zaman damgasıyla başlar (`[ 12.345]`).
+- Açılışta servis kendini bellek baskısına karşı korur: `Bellek kilitlendi (mlockall).` Ayrıca önceliği (nice −10) ve OOM puanı (`oom_score_adj` −900) ayarlanır.
+- Önceki bir çalışmadan kalan uygulama grupları varsa çözülür (`Kalmis uygulama cgroup'u temizleniyor`).
+- Bir zram takas aygıtı kurulur (`/proc/swaps` içinde görünür). Etkin bir zram takası zaten varsa o kullanılır.
+- Her 5 saniyede bir `some`/`full` baskı yüzdeleri ve kademe günlüğe yazılır (`Periyodik durum ... -> KADEME N`).
+- Baskı yükseldiğinde `>> BASKI OLAYI` satırları düşer; kademe 2'de `Kademe 2: <ad> sikistirildi ve donduruldu`.
+- `Ctrl+C` (SIGINT) ya da `systemctl stop` ile kapanınca tüm uygulamalar çözülür ve kendi oturum cgroup'larına geri konur; zram aygıtı sökülür.
 
 Servis seçenekleri:
 
@@ -147,16 +151,27 @@ Servis seçenekleri:
 | `--ram-percent <n>` | zram boyutu = RAM'in %n'i | `100` |
 | `--swap-prio <n>` | zram takas önceliği | `100` |
 | `--no-zram` | zram kurmadan yalnızca PSI izle | — |
+| `--no-reclaim` | `memory.reclaim` yapma, yalnızca dondur (teşhis için; ölçümdeki E senaryosu) | — |
+| `--cleanup` | Önceki çalışmadan kalan uygulama gruplarını çöz, süreçleri oturumlarına geri koy ve çık. systemd bunu servis durduktan sonra çalıştırır (`ExecStopPost`). **Servis çalışırken elle çalıştırmayın.** | — |
 | `--debug` | ayrıntılı günlük | — |
 
-Ortam değişkeni `ZPERF_PROTECT="ad1 ad2"`: Bu adlardaki uygulamalar hiçbir zaman dondurulmaz. Örnek kullanım: testi sürdüren terminali veya editörü korumak.
+Ortam değişkeni `ZPERF_PROTECT="ad1 ad2"`: Bu adlardaki uygulamalar hiçbir zaman dondurulmaz. Örnek kullanım: testi sürdüren terminali veya editörü korumak. Kurulu serviste kalıcı olarak ayarlamak için şunu çalıştırın:
+```sh
+sudo systemctl edit zperfd
+```
+Açılan dosyaya aşağıdakini yazıp kaydedin, sonra servisi yeniden başlatın (`sudo systemctl restart zperfd`):
+```ini
+[Service]
+Environment=ZPERF_PROTECT=xfce4-terminal
+```
 
 ## Kullanım
 **Nasıl çalışır:**
-1. **Gruplama:** Ajan, odaktaki pencereyi servise bildirir. Servis her uygulamayı ilk odakta kendi cgroup'una alır (`user-<uid>.slice/zperf/app-<ad>`).
+1. **Gruplama:** Ajan, odaktaki pencereyi servise bildirir. Servis her uygulamayı ilk odakta kendi cgroup'una alır (`user-<uid>.slice/zperf/app-<ad>`). Uygulama kapatılıp yeniden açılırsa yeni süreç de aynı gruba alınır. Panel, masaüstü ve açılır menü pencereleri uygulama sayılmaz.
 2. **Kademe 1:** Bellek baskısı (PSI) yükselince odakta olmayan uygulamaların soğuk sayfaları zram'e sıkıştırılır.
 3. **Kademe 2:** Baskı sürerse odakta olmayan bir uygulama önce sıkıştırılır, sonra dondurulur. Odaktaki uygulamaya, "asla dondurma" olarak işaretlenenlere ve ses çalanlara dokunulmaz.
-4. **Geri dönüş:** Donmuş uygulamaya tıkladığınızda veya Alt+Tab ile geçtiğinizde hemen çözülür. Uzun süre donuk kalan uygulama da profildeki süre dolunca periyodik olarak çözülür.
+4. **Geri dönüş:** Donmuş uygulamaya tıkladığınızda veya Alt+Tab ile geçtiğinizde hemen çözülür; Pardus'ta ölçülen çözme süresi 0–4 ms. Uzun süre donuk kalan uygulama, profildeki süre dolunca ve baskı kademe 2'nin altına inince periyodik olarak çözülür.
+5. **Elle çözme:** Arayüzdeki **Çöz** düğmesiyle çözülen uygulama 60 saniye boyunca yeniden dondurulmaz.
 
 **Profiller** (`/etc/zperf/profiles/*.conf`, arayüzden seçilir):
 
@@ -171,7 +186,7 @@ Ortam değişkeni `ZPERF_PROTECT="ad1 ad2"`: Bu adlardaki uygulamalar hiçbir za
 - yönetilen uygulamalar ve durumları,
 - profil seçimi,
 - politikayı açma/kapatma,
-- uygulama başına "asla dondurma".
+- uygulama başına "asla dondurma" ve "Çöz" düğmesi.
 
 Ayar değişiklikleri polkit ister; masaüstündeki etkin oturuma şifresiz izin verilir.
 
@@ -197,14 +212,17 @@ make && sudo tests/load/pressure-e2e.sh
 2. LibreOffice Writer'da bir belge açıp birkaç satır yazın (kaydetmeyin). Mousepad'i ve Firefox'u açıp her birine bir kez tıklayın (ajan onları yönetime alır). Son olarak Firefox'ta bir video oynatın ve onu ön planda bırakın.
 3. Bellek baskısı oluşturun:
    ```sh
-   sudo systemd-run --scope -p MemoryHigh=400M -p MemorySwapMax=infinity stress-ng --vm 2 --vm-bytes 2G --vm-keep --timeout 60s
+   sudo systemd-run --scope -p MemoryHigh=400M -p MemorySwapMax=infinity stress-ng --vm 2 --vm-bytes 1G --vm-keep --timeout 120s
    ```
 4. **Gözleyin:**
    - Arayüzde kademe yükselir.
    - Arka plandaki uygulamaların belleği azalır, biri "donuk" olur.
    - Video akmaya devam eder.
    - `journalctl -u zperfd -f` çıktısında `sikistirildi ve donduruldu` satırı görünür.
-5. **Geri dönün:** LibreOffice'e geçin. Uygulama çözülür ve yazdığınız metin yerindedir.
+5. **Geri dönün:** LibreOffice'e geçin. Uygulama hemen çözülür ve yazdığınız metin yerindedir. Günlükte `Odak: libreoffice cozuldu` satırı görünür.
+6. **Elle çözme:** Bir uygulama yeniden donunca arayüzdeki **Çöz** düğmesine basın. Uygulama çözülür ve 60 sn boyunca yeniden dondurulmaz.
+
+İpucu: Bu senaryoyu kendi terminalinizden sürüyorsanız, arayüzde terminal için "asla dondurma"yı işaretleyin; servis yeniden başlarsa bu işareti yeniden koyun.
 
 ## Testler ve ölçümler
 Root gerektirmeyen birim testleri (psi, applist, ipc, cgroup yol ayrıştırma):
@@ -228,16 +246,28 @@ Karşılaştırmalı ölçüm için örnek bir çalıştırma; senaryolar şunla
 - **A:** zram yok,
 - **B:** yalnız zram,
 - **C:** zperfd, Dengeli,
-- **D:** zperfd, Akıllı Tahta.
+- **D:** zperfd, Akıllı Tahta,
+- **E:** C ile aynı, ama `--no-reclaim` (yalnızca dondurma; teşhis için).
 
 ```sh
 sudo tests/measure/run.sh C --duration 120 --mem-mb 1800
 ```
-Ardından analiz:
+Ölçüm klasörleri root olarak oluşturulur; analizden önce sahipliğini alın:
 ```sh
-tests/analysis/analyze.py --out rapor/ tests/measure/data/*/
+sudo chown -R "$USER:" tests/measure/data
 ```
-Ölçüm yöntemi ve Aşama 1 önerisiyle eşleştirme: [docs/olcum_plani.md](docs/olcum_plani.md).
+Ardından analiz (senaryo başına ortalama ve B'ye göre değişim de basılır):
+```sh
+python3 tests/analysis/analyze.py --out rapor/ tests/measure/data/*/
+```
+Asıl ölçüt **toplam takılma süresidir**; ağır baskıda yüzdelikler yanıltıcıdır (B-M15).
+
+**Sonuçların özeti** (sanal makine: 2 GB RAM, CPU %40, disk 11,6 MB/s; ayrıntı: [docs/olcum_plani.md](docs/olcum_plani.md) §12):
+- **Ağır baskıda (1800 MB):** zperfd, toplam takılmayı yalnız zram'a göre yaklaşık yarıya indirdi; 6 C/D çalıştırmasının hepsi 3 B çalıştırmasından iyi.
+- **Orta baskıda (1400 MB):** ölçülebilir fayda yok.
+- **35 geçerli çalıştırmanın** hiçbirinde OOM olmadı.
+
+Ölçüm yöntemi ve Aşama 1 önerisiyle eşleştirme de aynı belgede.
 
 ## Kaldırma
 Paketle kurulduysa:
@@ -267,7 +297,10 @@ Servis durunca zram takası sökülür ve tüm uygulamalar çözülür.
 - **Tarayıcılar:** Tek uygulama olarak yönetilir; sekme bazında yönetim yoktur.
 - **Ajandan önce açılan uygulamalar:** Ajan başlamadan önce açılmış bir uygulamanın o ana kadar ayırdığı bellek, cgroup v2'nin bellek sahipliği kuralı yüzünden geri kazanımın kapsamı dışında kalır (B-M05). Dondurma yine çalışır.
 - **Ses algılama:** Ses çalan uygulamayı dondurmama özelliği (`pactl`) PipeWire ile henüz doğrulanmadı.
-- **Servis çökerse:** Servis `SIGKILL` ile sonlanırsa donmuş uygulamalar, systemd servisi yeniden başlatıp servis açılışta kalan grupları çözene kadar donuk kalır (birkaç saniye).
+- **Ayarlar kalıcı değil:** Arayüzden verilen "asla dondurma" işaretleri ve profil seçimi servisin belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için `ZPERF_PROTECT` kullanın (yukarıda).
+- **Terminal de yönetilir:** Ajan her odak değişikliğini bildirir; terminal de bir uygulama olarak yönetime alınır ve baskı altında dondurulabilir.
+- **Servis çökerse:** Servis `SIGKILL` ya da çökmeyle sonlanırsa systemd, `ExecStopPost` ile `zperfd --cleanup`'ı çalıştırır; donmuş uygulamalar aynı saniyede çözülür. Bunu denemek için `kill -9 $(systemctl show -p MainPID --value zperfd)` kullanın. `systemctl kill` bütün servis cgroup'unu öldürdüğü için temizlik sürecini de öldürür (B-M18); o durumda gruplar, servis 2 sn sonra yeniden başlayınca çözülür.
+- **Ani, sistem genelindeki kilitlenmeler:** Ölçümlerde sistemin her yerde birden kilitlendiği anlar oldu. Bu anlarda bellekte kilitli, yüksek öncelikli servis bile çalışamıyor (B-M17). Politika yalnızca kilitlenme başlamadan önce davranabildiğinde etkili.
 - **Ölçümler:** Sanal makinede (2 GB RAM, sınırlı CPU ve disk) yapılmıştır.
 
 ## Bağımlılıklar ve lisanslar
@@ -297,4 +330,6 @@ Tasarımda fikir kaynağı olarak yararlanılan ama kodu kullanılmayan projeler
 | [CHECKLIST.md](CHECKLIST.md) | Ayrıntılı geliştirme durumu |
 | [docs/bulgular.md](docs/bulgular.md) | Geliştirme ve testte karşılaşılan problemler |
 | [docs/ipc-protocol.md](docs/ipc-protocol.md) | Servis ↔ ajan/arayüz protokolü |
+| [docs/olcum_plani.md](docs/olcum_plani.md) | Ölçüm yöntemi, tüm turların sonuçları ve teşhis |
+| [docs/rapor/](docs/rapor/) | Teknik raporun bölüm taslakları |
 | [docs/asama2_plani.md](docs/asama2_plani.md) | Aşama 2 teslim planı |
