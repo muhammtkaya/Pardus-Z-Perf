@@ -68,7 +68,7 @@ int main(void)
     CHECK(cgroup_init() == 0, "cgroup tabani olusturuldu");
 
     printf("== uygulama cgroup'u ==\n");
-    CHECK(cgroup_app_create(APP) == 0, "app-test olusturuldu");
+    CHECK(cgroup_app_create(APP, getpid()) == 0, "app-test olusturuldu");
 
     /* SIGUSR1'i fork'tan ONCE blokla ki cocuk kaybetmesin (yaris onleme). */
     sigset_t uset;

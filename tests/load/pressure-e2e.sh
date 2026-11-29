@@ -34,7 +34,14 @@ HIGH="${HIGH:-400M}"
 DUR="${DUR:-40}"
 APP_MB="${APP_MB:-300}"
 SOCK=/run/zperf.sock
-CG=/sys/fs/cgroup/zperf.slice
+# Uygulama cgroup'lari sahiplerinin dilimi altinda acilir
+# (user.slice/user-<uid>.slice/zperf/app-<ad>); dilim disindakiler eski tabanda.
+cgdir() {
+  for d in /sys/fs/cgroup/user.slice/user-*.slice/zperf/app-"$1" /sys/fs/cgroup/zperf.slice/app-"$1"; do
+    [ -d "$d" ] && { echo "$d"; return; }
+  done
+  echo /yok
+}
 POLICY_SRC="$ROOT/polkit/org.pardus.zperf.policy"
 POLICY_DST=/usr/share/polkit-1/actions/org.pardus.zperf.policy
 USER_NAME="${SUDO_USER:-}"
@@ -123,18 +130,28 @@ time.sleep(3600)" >/dev/null 2>&1 &
   echo $!
 }
 A=$(spawn_app); PIDS+=("$A")
+ORIG_A=$(cut -d: -f3 "/proc/$A/cgroup" 2>/dev/null)
 zp "c.send_focus('appa', $A)"
 sleep 0.5
 B=$(spawn_app); PIDS+=("$B")
 zp "c.send_focus('appb', $B)"
 sleep 5
 for app in appa appb; do
-  m=$(cat "$CG/app-$app/memory.current" 2>/dev/null || echo -1)
+  m=$(cat "$(cgdir "$app")/memory.current" 2>/dev/null || echo -1)
   echo "  app-$app memory.current = $((m / 1048576)) MB"
 done
-memA0=$(cat "$CG/app-appa/memory.current" 2>/dev/null || echo 0)
+memA0=$(cat "$(cgdir appa)/memory.current" 2>/dev/null || echo 0)
 [ "$memA0" -gt $((APP_MB * 1048576 / 2)) ] && ok "A'nin bellegi kendi cgroup'una yuklendi" \
                                            || bad "A'nin bellegi cgroup'ta gorunmuyor ($memA0)"
+# Gerileme testi: kullanici dilimindeki uygulama o dilimden cikarilmamali;
+# cikarilirsa oturumdan kopar ve polkit istekleri reddedilir.
+case "$(cgdir appa)" in
+  /sys/fs/cgroup/user.slice/*) ok "A kullanici dilimi altinda yonetiliyor ($(cgdir appa))" ;;
+  *) case "$ORIG_A" in
+       /user.slice/*) bad "A kullanici diliminden cikarildi ($(cgdir appa)); polkit bozulur" ;;
+       *) note "A bir kullanici diliminde baslamadi ($ORIG_A); eski taban beklenir" ;;
+     esac ;;
+esac
 
 echo; echo "##### Baski: stress-ng ${STRESS_MEM} (MemoryHigh=${HIGH}) ${DUR} sn #####"
 systemd-run --scope --quiet --unit="zperf-stress-$$" \
@@ -149,10 +166,10 @@ while kill -0 "$SP" 2>/dev/null; do
   some=$(awk '/^some/{split($2,a,"=");print a[2]}' /proc/pressure/memory)
   full=$(awk '/^full/{split($2,a,"=");print a[2]}' /proc/pressure/memory)
   swap=$(awk '/SwapTotal/{t=$2}/SwapFree/{f=$2}END{print int((t-f)/1024)}' /proc/meminfo)
-  ma=$(( $(cat "$CG/app-appa/memory.current" 2>/dev/null || echo 0) / 1048576 ))
-  mb=$(( $(cat "$CG/app-appb/memory.current" 2>/dev/null || echo 0) / 1048576 ))
-  fa=$(cat "$CG/app-appa/cgroup.freeze" 2>/dev/null || echo 0)
-  fb=$(cat "$CG/app-appb/cgroup.freeze" 2>/dev/null || echo 0)
+  ma=$(( $(cat "$(cgdir appa)/memory.current" 2>/dev/null || echo 0) / 1048576 ))
+  mb=$(( $(cat "$(cgdir appb)/memory.current" 2>/dev/null || echo 0) / 1048576 ))
+  fa=$(cat "$(cgdir appa)/cgroup.freeze" 2>/dev/null || echo 0)
+  fb=$(cat "$(cgdir appb)/cgroup.freeze" 2>/dev/null || echo 0)
   [ "$fa" = 1 ] && everA=1
   [ "$fb" = 1 ] && everB=1
   maxsome=$(awk -v a="$maxsome" -v b="$some" 'BEGIN{print (b>a)?b:a}')
@@ -168,7 +185,7 @@ sleep 2
 echo; echo "##### Dogrulama #####"
 nev=$(grep -c "BASKI OLAYI" "$LOG")
 t2=$(grep -c "KADEME 2" "$LOG")
-memA1=$(cat "$CG/app-appa/memory.current" 2>/dev/null || echo 0)
+memA1=$(cat "$(cgdir appa)/memory.current" 2>/dev/null || echo 0)
 echo "  en yuksek some avg10 = %$maxsome | BASKI OLAYI = $nev | KADEME 2 okumasi = $t2"
 echo "  A bellegi: $((memA0/1048576)) MB -> $((memA1/1048576)) MB (reclaim)"
 [ "$nev" -gt 0 ] && ok "PSI tetikleyicisi zperfd'yi uyandirdi" \
@@ -189,7 +206,8 @@ kill -INT "$ZP"; wait "$ZP"; rc=$?; ZP=
 [ $rc -eq 0 ] && ok "zperfd temiz kapandi (rc=0)" || bad "zperfd cikis kodu $rc"
 grep -q zram /proc/swaps && bad "zram takasi kaldi" || ok "zram takasi sokuldu"
 [ -e "$SOCK" ] && bad "soket kaldi" || ok "soket silindi"
-leftover=$(find "$CG" -name cgroup.freeze -exec grep -l 1 {} + 2>/dev/null | wc -l)
+leftover=$(find /sys/fs/cgroup/zperf.slice /sys/fs/cgroup/user.slice/user-*.slice/zperf \
+           -name cgroup.freeze -exec grep -l 1 {} + 2>/dev/null | wc -l)
 [ "$leftover" -eq 0 ] && ok "donmus cgroup kalmadi" || bad "$leftover donmus cgroup kaldi"
 
 echo; echo "Ciktilar: $OUT (zperfd.log, events.log, timeline.csv, stress.log)"
