@@ -29,7 +29,7 @@
 | K5 | ~~X11'de dondurmanın compositor'ı kilitlemediği~~ **Yapıldı** (29.11; B-M19 bulundu ve düzeltildi) | | |
 | K6 | `audio.c`'nin PipeWire ile çalışması (I-05) | Servis root; kullanıcının ses sunucusuna erişemeyebilir | Furkan |
 | K8 | ~~Donmuş uygulamanın dönüş süresi (H4)~~ **Yapıldı**: servis 0–4 ms. Kalan: kronometre ölçümlerini rapora yazmak | | Melih |
-| K9 | README'ye son değişiklikler: `--cleanup`, `--no-reclaim`, E senaryosu, zaman damgalı günlük, `mlockall` | README güncel olmalı | Melih (K4 ile birlikte) |
+| K9 | ~~README'ye son değişiklikler~~ **Yapıldı** (seçenekler, günlük, ExecStopPost, ZPERF_PROTECT kalıcı ayarı, E senaryosu, sonuç özeti, yeni kısıtlar). K4 ile temiz makinede denenecek. | | |
 | K7 | ~~Arayüz ve ajanın elle kontrolü~~ **Yapıldı** (29.11; B-M20 bulundu ve düzeltildi) | | |
 
 **Kapsam daraltma sırası (gecikme olursa):** Önce K6 (ses) kısıt olarak raporlanır, sonra K5. **K1 ve K2 kesilmez.**
