@@ -91,9 +91,31 @@ class FocusWatcher:
         return False
 
     # ---- odak ----
+    def _is_desktop_shell(self, win):
+        """Masaustu kabugunun pencereleri (panel, panel eklentileri, masaustu,
+        acilir menuler) uygulama degildir; yonetime alinmamali (B-M19).
+
+        Pardus'ta panel menusune tiklamak "wrapper-2.0" (xfce4-panel eklenti
+        sureci) adiyla yonetime aliniyordu; menuden acilan uygulamalar da
+        onun grubunu miras aliyordu. Gorev cubugunda gorunmeyen ya da
+        masaustu/panel tipindeki pencereler atlanir."""
+        Wnck = getattr(self, "_Wnck", None)
+        try:
+            if win.is_skip_tasklist():
+                return True
+            if Wnck is not None and win.get_window_type() in (
+                    Wnck.WindowType.DESKTOP, Wnck.WindowType.DOCK,
+                    Wnck.WindowType.MENU, Wnck.WindowType.SPLASHSCREEN):
+                return True
+        except Exception:  # noqa: BLE001
+            return False
+        return False
+
     def _on_active_window_changed(self, screen, _prev):
         win = screen.get_active_window()
         if win is None:
+            return
+        if self._is_desktop_shell(win):
             return
         try:
             pid = win.get_pid()
@@ -161,6 +183,7 @@ class FocusWatcher:
         from gi.repository import GLib, Gtk, Wnck  # noqa: E402
 
         self._GLib = GLib
+        self._Wnck = Wnck
         if self.client.connected():
             self._on_connected(self.client.sock)
         else:

@@ -110,8 +110,20 @@ void policy_on_focus(const char *name, pid_t pid)
             LOGI("Yonetime alindi: %s (pid %d, %d surec tasindi)",
                  name, (int)pid, moved);
         }
-    } else {
+    } else if (a->pid != pid) {
+        /* Ayni adla YENI surec (B-M19): uygulama kapatilip yeniden acildi ya
+         * da baska bir uygulamanin grubundan baslatildi (or. panel menusunden
+         * acilan pencere panelin grubunu miras alir). Eskiden yalniz pid
+         * guncelleniyordu: yeni surec eski yerinde kaliyor, uygulamanin kendi
+         * grubu bos kaliyordu. Dondurma hicbir seyi durdurmuyor, baslatan
+         * grup donunca ise bu uygulama da donuyordu. Yeni sureci de tasi. */
         a->pid = pid;
+        cgroup_app_create(name, pid);
+        int moved = cgroup_app_move_tree(name, pid);
+        if (moved > 0)
+            a->managed = 1;
+        LOGI("Yeni surec gruba alindi: %s (pid %d, %d surec tasindi)",
+             name, (int)pid, moved);
     }
 
     /* Korunan uygulamalari (ZPERF_PROTECT; or. surucunun VSCode'u/terminali)
