@@ -123,3 +123,9 @@ Uçtan uca test, politikanın mekanizmasını tek bir çalıştırmada gösteriy
 - Çalıştırmalar arası fark büyük (C: 114–215 sn). 3 tekrarla "yaklaşık yarıya" demek doğru; kesin yüzde vermek yanlış olur.
 
 **İkinci tur (önerilen):** Orta baskı düzeyinde (`--mem-mb 1400`), aynı sıra ve tekrar sayısıyla. Sistem orada kilitlenmezse p95 de anlamlı olur ve rapor iki baskı düzeyini gösterir.
+
+**Toplayıcı verisi (29.11 turu) güvenilir değil.** PSI, pswpin ve zram değerleri bu turda kullanılmaz:
+- A ve B'de PSI ortalaması 0–0,4 çıktı, tek bir B çalıştırmasında pswpin 0. Sistem kilitliyken bu değerler olamaz. Toplayıcı her saniye ~10 süreç (`date`, `awk`, `sleep`...) başlatıyordu; ağır baskıda bunlar diskten sayfa beklediği için dakikalarca örnek alınamadı. Grafikte "düz çizgi" olarak görünen yerler bu boşluklardır.
+- zram oranı her senaryoda 64x çıktı: toplayıcı etkin aygıtı değil ilk zram aygıtını okuyordu. Önceki çalıştırmadan kalan boş `zram0` A'da bile okunuyordu.
+- **Düzeltme:** Toplayıcı artık yalnız bash yerleşikleriyle çalışıyor (döngüde fork yok). zram'ı `/proc/swaps`'taki etkin aygıttan okuyor. `analyze.py` 16 MB altındaki zram örneklerini saymıyor ve grafikte örnek olmayan aralıkları boş bırakıyor.
+- M1 (ölçerin kendi verisi) bu sorundan etkilenmez; §8 tablosu geçerli.

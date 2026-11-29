@@ -114,16 +114,21 @@ def analyze_dir(path):
 
     # M4 — zram verimi
     zram = read_csv(os.path.join(path, "zram.csv"))
-    ratios, saved = [], []
+    # Oran, zram'in EN DOLU oldugu andaki orandir. Bos ya da neredeyse bos
+    # aygitta (birkac sifir sayfa) oran anlamsiz bicimde 64x cikiyordu; 16 MB
+    # altindaki ornekler sayilmaz.
+    best = None
+    saved = []
     for r in zram:
         orig = _f(r.get("orig_bytes"))
         compr = _f(r.get("compr_bytes"))
         used = _f(r.get("mem_used_bytes"))
-        if orig and compr and compr > 0:
-            ratios.append(orig / compr)
+        if orig and compr and compr > 0 and orig >= 16 * 1024 * 1024:
+            if best is None or orig > best[0]:
+                best = (orig, orig / compr)
         if orig is not None and used is not None:
-            saved.append((orig - used) / 1024.0 / 1024.0)
-    m["M4_ratio"] = max(ratios) if ratios else 0.0
+            saved.append(max(0.0, (orig - used) / 1024.0 / 1024.0))
+    m["M4_ratio"] = best[1] if best else 0.0
     m["M4_saved_mb"] = max(saved) if saved else 0.0
 
     # M5 — OOM
@@ -235,46 +240,64 @@ def make_charts(rows, out_dir):
         print(f"(matplotlib yok, grafik atlandi: {e})")
         return
     os.makedirs(out_dir, exist_ok=True)
+    labels = sorted({m["label"] for m in rows})
+    color = {lab: PALETTE[i % len(PALETTE)] for i, lab in enumerate(labels)}
 
-    # 1) PSI some zaman serisi (senaryolar ust uste)
+    def legend_once(ax):
+        h, l = ax.get_legend_handles_labels()
+        seen = {}
+        for hh, ll in zip(h, l):
+            seen.setdefault(ll, hh)
+        ax.legend(list(seen.values()), list(seen.keys()))
+
+    # 1) PSI some zaman serisi. Renk = senaryo. Ornekler arasinda 5 sn'den
+    #    uzun bosluk varsa cizgi kesilir: toplayicinin ornek alamadigi
+    #    sure duz bir cizgiyle "doldurulmus" gibi gorunmesin.
     fig, ax = plt.subplots(figsize=(8, 4))
-    for i, m in enumerate(rows):
-        t = m["psi_t"]; y = m["psi_some"]
-        if t and y:
-            t0 = next((x for x in t if x is not None), 0)
-            xs = [(x - t0) / 1000.0 for x in t if x is not None]
-            ys = [v for v in y if v is not None][:len(xs)]
-            ax.plot(xs[:len(ys)], ys, label=m["label"], color=PALETTE[i % len(PALETTE)])
+    for m in rows:
+        pts = [(t, v) for t, v in zip(m["psi_t"], m["psi_some"])
+               if t is not None and v is not None]
+        if not pts:
+            continue
+        t0 = pts[0][0]
+        xs, ys, prev = [], [], None
+        for t, v in pts:
+            x = (t - t0) / 1000.0
+            if prev is not None and x - prev > 5:
+                xs.append(float("nan")); ys.append(float("nan"))
+            xs.append(x); ys.append(v); prev = x
+        ax.plot(xs, ys, ".-", ms=2, lw=1, alpha=0.8,
+                label=m["label"], color=color[m["label"]])
     ax.set_xlabel("sure (s)"); ax.set_ylabel("PSI some avg10 (%)")
-    ax.set_title("Bellek baskisi (PSI some) — senaryo karsilastirmasi")
-    ax.legend(); fig.tight_layout()
+    ax.set_title("Bellek baskisi (PSI some) — kesik yerler: ornek yok")
+    legend_once(ax); fig.tight_layout()
     fig.savefig(os.path.join(out_dir, "psi_some.png"), dpi=120)
     plt.close(fig)
 
-    # 2) M1 takilma p95/p99 cubuk
+    # 2) M1 toplam takilma: cubuk = senaryo ortalamasi, nokta = calistirma.
+    #    (p95/p99 agir baskida yanilticidir, bkz. B-M15.)
     fig, ax = plt.subplots(figsize=(7, 4))
-    labels = [m["label"] for m in rows]
-    x = range(len(rows))
-    p95 = [m["M1_p95"] for m in rows]
-    p99 = [m["M1_p99"] for m in rows]
-    w = 0.38
-    ax.bar([i - w / 2 for i in x], p95, w, label="p95", color=PALETTE[0])
-    ax.bar([i + w / 2 for i in x], p99, w, label="p99", color=PALETTE[1])
-    ax.set_xticks(list(x)); ax.set_xticklabels(labels)
-    ax.set_ylabel("takilma (ms)"); ax.set_title("M1 — etkilesim takilmasi")
-    ax.legend(); fig.tight_layout()
+    for i, lab in enumerate(labels):
+        vals = [m["M1_total_s"] for m in rows if m["label"] == lab]
+        ax.bar(i, sum(vals) / len(vals), 0.6, color=color[lab], alpha=0.45)
+        ax.plot([i] * len(vals), vals, "o", color=color[lab])
+    ax.set_xticks(range(len(labels))); ax.set_xticklabels(labels)
+    ax.set_ylabel("toplam takilma (s)")
+    ax.set_title("M1 — toplam takilma (cubuk: ortalama, nokta: calistirma)")
+    fig.tight_layout()
     fig.savefig(os.path.join(out_dir, "m1_stall.png"), dpi=120)
     plt.close(fig)
 
-    # 3) Takilma dagilimi (CDF)
+    # 3) Takilma dagilimi (CDF), senaryo basina birlestirilmis, log eksen.
     fig, ax = plt.subplots(figsize=(7, 4))
-    for i, m in enumerate(rows):
-        s = sorted(m["stalls"])
+    for lab in labels:
+        s = sorted(v for m in rows if m["label"] == lab for v in m["stalls"])
         if s:
             cdf = [j / len(s) for j in range(1, len(s) + 1)]
-            ax.plot(s, cdf, label=m["label"], color=PALETTE[i % len(PALETTE)])
-    ax.set_xlabel("takilma (ms)"); ax.set_ylabel("birikimli oran")
-    ax.set_title("M1 takilma CDF"); ax.legend(); fig.tight_layout()
+            ax.plot([max(v, 1) for v in s], cdf, label=lab, color=color[lab])
+    ax.set_xscale("log")
+    ax.set_xlabel("takilma (ms, log)"); ax.set_ylabel("birikimli oran")
+    ax.set_title("M1 takilma CDF (tik basina)"); ax.legend(); fig.tight_layout()
     fig.savefig(os.path.join(out_dir, "m1_cdf.png"), dpi=120)
     plt.close(fig)
 
