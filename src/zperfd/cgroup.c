@@ -321,7 +321,12 @@ int cgroup_app_reclaim(const char *name, unsigned long long bytes)
     char path[256], val[32];
     app_path(path, sizeof(path), name, "memory.reclaim");
     snprintf(val, sizeof(val), "%llu", bytes);
-    if (util_write_str(path, val) != 0) {
+    long t0 = util_now_ms();
+    int wrc = util_write_str(path, val);
+    long dt = util_now_ms() - t0;
+    if (dt >= 200)   /* B-M17: reclaim yazimi ne kadar bloke ediyor? */
+        LOGI("app-%s: reclaim %llu MB, %ld ms surdu", name, bytes >> 20, dt);
+    if (wrc != 0) {
         /* EAGAIN: cekirdek istenen miktarin TAMAMINI geri kazanamadi ama
          * kismen basarmis olabilir (testle dogrulandi). Bu bir hata degil;
          * politika zaten kucuk adimlarla ilerledigi icin normaldir. */

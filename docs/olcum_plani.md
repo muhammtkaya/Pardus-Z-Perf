@@ -144,3 +144,13 @@ Uçtan uca test, politikanın mekanizmasını tek bir çalıştırmada gösteriy
 - A, B'den iyi: zram'a RAM'in %100'ü ayrılınca sayfa önbelleği küçülüyor, programların kod sayfaları yavaş diskten tekrar tekrar okunuyor. zram bunu engellemez.
 - **Neden araştırıldı (B-M16):** zperfd'nin 5 sn'lik periyodik işi, kilitlenme boyunca beklenenin %5–60'ı kadar yapılabildi. Servis kendisi de takılıyordu. Ayrıca uyanınca süresi dolmuş tüm donmuş uygulamaları birden çözüyordu.
 - **Düzeltme sonrası (B-M16 PR'ı):** 2. tur C ve D yeniden ölçülür (A ve B değişmez, tekrar gerekmez). Raporda üç aşama gösterilir: ilk sonuç → teşhis → düzeltme sonrası.
+
+## 10. B-M16 düzeltmesi sonrası (29.11, yalnız C/D, 1400 MB)
+| Senaryo | Toplam takılma (sn), ortalama (min–max) | B'ye göre | `periyodik` / beklenen |
+|---|---|---|---|
+| C | 184 (158–198) | +29% | 2–4 / 32–40 |
+| D | 262 (230–293) | +83% | 4–6 / 46–60 |
+
+- `mlockall` etkin (RSS 1,7 → 2,6 MB) ama servis yine çalışamıyor: neden servisin kendi sayfaları değil.
+- Sıra tutarlı: A < B < C < D. Ne kadar çok reclaim, o kadar kötü. Hipotez (B-M17): sistem zaten zram'a takas ederken `memory.reclaim` ek sıkıştırma işi ve CPU yükü getiriyor (sanal makinede CPU sınırı %40); ayrıca yazım sürerken tek thread'li döngü bloke oluyor.
+- **Teşhis turu:** E senaryosu (C ile aynı, `--no-reclaim`) ve zaman damgalı günlük. E, B'den iyiyse etki dondurmadan, zarar reclaim'den geliyor demektir.

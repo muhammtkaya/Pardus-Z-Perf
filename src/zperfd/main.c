@@ -53,6 +53,7 @@ static const char   *g_algorithm   = "lz4";
 static unsigned      g_ram_percent = 100;
 static int           g_swap_prio   = 100;
 static int           g_setup_zram  = 1;
+static int           g_no_reclaim  = 0;   /* teshis: --no-reclaim (B-M17) */
 
 static void usage(const char *prog)
 {
@@ -62,6 +63,7 @@ static void usage(const char *prog)
         "  --ram-percent <n>   zram boyutu = RAM'in %%n'i (varsayilan: 100)\n"
         "  --swap-prio <n>     zram takas onceligi (varsayilan: 100)\n"
         "  --no-zram           zram kurmadan yalnizca PSI izle\n"
+        "  --no-reclaim        memory.reclaim yapma; yalniz dondur (teshis)\n"
         "  --debug             ayrintili gunluk\n"
         "  --help              bu yardim\n",
         prog);
@@ -74,6 +76,7 @@ static int parse_args(int argc, char **argv)
         { "ram-percent", required_argument, 0, 'r' },
         { "swap-prio",   required_argument, 0, 'p' },
         { "no-zram",     no_argument,       0, 'n' },
+        { "no-reclaim",  no_argument,       0, 'R' },
         { "debug",       no_argument,       0, 'd' },
         { "help",        no_argument,       0, 'h' },
         { 0, 0, 0, 0 },
@@ -85,6 +88,7 @@ static int parse_args(int argc, char **argv)
         case 'r': g_ram_percent = (unsigned)atoi(optarg); break;
         case 'p': g_swap_prio = atoi(optarg); break;
         case 'n': g_setup_zram = 0; break;
+        case 'R': g_no_reclaim = 1; break;
         case 'd': log_set_level(LOG_DEBUG_); break;
         case 'h': usage(argv[0]); exit(0);
         default:  usage(argv[0]); return -1;
@@ -257,6 +261,17 @@ static void harden_self(void)
     }
 }
 
+/* Politika adimini calistirir; uzun surerse gunluge yazar (B-M17 teshisi:
+ * tek thread'li dongu memory.reclaim yazarken bloke olabiliyor). */
+static void timed_policy(int tier)
+{
+    long t0 = util_now_ms();
+    int acted = policy_on_tier(tier);
+    long dt = util_now_ms() - t0;
+    if (dt >= 500)
+        LOGI("Politika adimi %ld ms surdu (kademe %d, %d eylem)", dt, tier, acted);
+}
+
 int main(int argc, char **argv)
 {
     if (parse_args(argc, argv) != 0)
@@ -274,6 +289,8 @@ int main(int argc, char **argv)
     if (cgroup_init() != 0)
         LOGW("cgroup tabani hazirlanamadi; dondurma/geri kazanim calismayabilir.");
     policy_init();
+    if (g_no_reclaim)
+        policy_set_reclaim(0);
     profile_apply_named("Dengeli");       /* baslangic profili */
     policy_set_event_cb(emit_event);      /* dondu/cozuldu -> ajanlara yayinla */
     policy_set_audio_cb(audio_is_playing); /* ses calan uygulamayi kurban secme */
@@ -371,7 +388,7 @@ int main(int argc, char **argv)
                     LOGI(">> BASKI OLAYI (%s tetikleyici uyandirdi)", kind);
                 suppressed = 0;
                 int tier = report_pressure("   deger");
-                policy_on_tier(tier);   /* kademe 1: reclaim, 2: dondur+sikistir */
+                timed_policy(tier);   /* kademe 1: reclaim, 2: dondur+sikistir */
                 continue;
             }
 
@@ -386,7 +403,7 @@ int main(int argc, char **argv)
                 if (read(timfd, &exp, sizeof(exp)) != sizeof(exp)) { /* yok */ }
                 int tier = report_pressure("Periyodik durum");
                 policy_maintenance(tier); /* uzun donmus olanlari coz (baski dusukse) */
-                policy_on_tier(tier);
+                timed_policy(tier);
             } else if (ipc_owns_fd(fd)) {
                 ipc_handle_fd(fd);      /* baglanti/odak/durum mesajlari */
             }
