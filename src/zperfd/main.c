@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * zperfd - Pardus Z-Performans servisi
  *
- *   1. zram sikistirilmis takas aygitini kurar (yoksa olusturur).
- *   2. PSI tetikleyicileriyle bellek baskisini olay-guduml olarak izler.
- *   3. Baski kademesine gore politika uygular: kademe 1 odakta olmayan
+ *   1. Zram sıkıştırılmış takas aygıtını kurar (yoksa oluşturur).
+ *   2. PSI tetikleyicileriyle bellek baskısını olay-güdümlü olarak izler.
+ *   3. Baskı kademesine gore politika uygular: kademe 1 odakta olmayan
  *      uygulamalardan kucuk reclaim, kademe 2 en eski uygulamayi dondur +
  *      sikistir (policy.c); odak gelince cozer.
  *   4. /run/zperf.sock uzerinden ajan/arayuzle konusur (ipc.c).
