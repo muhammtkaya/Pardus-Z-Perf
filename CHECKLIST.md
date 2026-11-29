@@ -184,9 +184,9 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
       `pressure-e2e.sh` GEÇTİ, ajan açıkken arayüzden ayar değiştirme çalışıyor.
 - [ ] X11'de bir uygulamayı dondurmanın compositor'ı kilitlemediğini test et
 - [ ] `sudo tests/measure/run.sh` ile A/B/C/D ölçümlerini al, `analyze.py` ile M1–M6
-      **Önce:** `run.sh` yükteki süreçleri servise bildirmiyor; C/D'de politika
-      hiçbir uygulamaya dokunmaz (B-M12). Plan ve öneriyle eşleştirme:
-      [docs/olcum_plani.md](docs/olcum_plani.md)
+      (`run.sh` artık C/D'de yük süreçlerini servise bildiriyor, B-M12 düzeltildi;
+      her C/D çalıştırmasında `meta.txt`'deki "yonetime aldi" satırını kontrol edin.)
+      Plan ve öneriyle eşleştirme: [docs/olcum_plani.md](docs/olcum_plani.md)
 - [ ] `systemd/zperfd.service`: `ExecStopPost` ile thaw-all + `OOMScoreAdjust` (I-01)
 - [x] `.deb` üret (`ln -sfn packaging/debian debian && dpkg-buildpackage -us -uc -b`)
       → BAŞARILI. Düzeltilenler: dpkg `CFLAGS` `-D_GNU_SOURCE`'u eziyordu (derleme

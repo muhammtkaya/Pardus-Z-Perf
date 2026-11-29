@@ -128,6 +128,15 @@ int main(int argc, char **argv)
                         + (now.tv_nsec - next.tv_nsec) / 1e6;
         if (stall_ms < 0) stall_ms = 0;
 
+        /* Gec kalindiysa takvimi simdiye esitle. Aksi halde tek bir uzun
+         * takilma, takvim yakalanana kadar sonraki TUM tiklere eklenir ve
+         * olcum birikmis gecikmeyi gosterir (or. tek 5 sn'lik takilma
+         * onlarca "5 sn, 4.95 sn, ..." ornegi uretir). Her takilma bir kez
+         * sayilmali. (Ilk Pardus olcumunde p50=7 sn ve beklenen ~1260 yerine
+         * 513 ornek bu yuzdendi.) */
+        if (stall_ms > 0)
+            next = now;
+
         /* Calisma kumesine biraz dokun (on plan uygulamasi gibi resident kal). */
         if (buf && ws) {
             size_t chunk = 1024 * 1024;  /* her tik 1 MB yaz */
