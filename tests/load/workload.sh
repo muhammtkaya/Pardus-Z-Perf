@@ -15,6 +15,19 @@
 # Kullanim:
 #   tests/load/workload.sh --mem-mb 1800 --procs 6 --duration 60
 #   tests/load/workload.sh --apps --duration 120
+#   tests/load/workload.sh --mem-mb 1800 --procs 6 --duration 60 \
+#       --start-delay 3 --pid-file /tmp/yuk.pids
+#
+# --start-delay / --pid-file (olcum icin, bkz. tests/measure/run.sh):
+#   Her "uygulama" AYRI bir surec olarak baslar ve bellek ayirmadan once
+#   start-delay saniye bekler; PID'leri "yuk<i> <pid>" satirlariyla pid-file'a
+#   yazilir. Boylece olcum betigi bu surecleri bellek ayirmadan ONCE zperfd'ye
+#   bildirip kendi cgroup'larina aldirabilir. (cgroup v2'de tasinan surecin
+#   onceden ayirdigi sayfalar eski grupta kalir; gec bildirilen uygulamada
+#   memory.reclaim etkisiz olur: docs/bulgular.md B-M05, B-M12.)
+#   stress-ng varsa her uygulama "sleep; exec stress-ng --vm 1" olarak baslar:
+#   exec PID'i korur, stress-ng'nin calisan alt sureci de ayni cgroup'u devralir.
+#   Bu secenekler verilmezse eski davranis (tek stress-ng) aynen korunur.
 #
 # Root GEREKMEZ. SIGINT/SIGTERM veya sure dolunca tum alt surecleri temizler.
 set -u
@@ -23,6 +36,8 @@ MEM_MB=1500       # toplam hedef calisma kumesi (tum ayiricilar)
 PROCS=6           # paralel "uygulama" sayisi
 DURATION=60       # saniye
 APPS=0            # 1 ise gercek uygulamalar
+START_DELAY=0     # >0: her uygulama ayri surec, bellek ayirmadan once bekler
+PID_FILE=""       # doluysa "yuk<i> <pid>" satirlari buraya yazilir
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -30,6 +45,8 @@ while [ $# -gt 0 ]; do
     --procs)    PROCS="$2"; shift 2;;
     --duration) DURATION="$2"; shift 2;;
     --apps)     APPS=1; shift;;
+    --start-delay) START_DELAY="$2"; shift 2;;
+    --pid-file) PID_FILE="$2"; shift 2;;
     -h|--help)
       grep '^#' "$0" | sed 's/^# \{0,1\}//'; exit 0;;
     *) echo "bilinmeyen secenek: $1" >&2; exit 1;;
@@ -73,6 +90,41 @@ fi
 
 # --- Sentetik bellek baskisi ---
 per=$(( MEM_MB / (PROCS>0?PROCS:1) ))
+
+# Uygulama basina ayri surec kipi (olcum: once bildir, sonra bellek ayir).
+if [ "$START_DELAY" -gt 0 ] || [ -n "$PID_FILE" ]; then
+  [ -n "$PID_FILE" ] && : > "$PID_FILE"
+  if command -v stress-ng >/dev/null 2>&1; then
+    echo "workload: ${PROCS} ayri stress-ng x ${per}MB, bellek ${START_DELAY}s sonra"
+  else
+    echo "workload: ${PROCS} ayri python ayirici x ${per}MB, bellek ${START_DELAY}s sonra"
+  fi
+  for i in $(seq 1 "$PROCS"); do
+    if command -v stress-ng >/dev/null 2>&1; then
+      # exec: PID degismez; stress-ng'nin vm alt sureci ayni cgroup'u devralir.
+      bash -c 'sleep "$1"; exec stress-ng --vm 1 --vm-bytes "$2" --vm-keep \
+                 --vm-method write64 --timeout "$3"' \
+        _ "$START_DELAY" "${per}M" "${DURATION}s" >/dev/null 2>&1 &
+    else
+      python3 - "$per" "$DURATION" "$START_DELAY" <<'PY' &
+import sys, time
+mb = int(sys.argv[1]); dur = int(sys.argv[2]); delay = float(sys.argv[3])
+time.sleep(delay)                     # once bildirilsin, sonra bellek ayrilsin
+buf = bytearray(mb * 1024 * 1024)
+end = time.time() + dur
+step = 4096
+while time.time() < end:
+    for off in range(0, len(buf), step):
+        buf[off] = (buf[off] + 1) & 0xFF
+    time.sleep(0.05)
+PY
+    fi
+    PIDS+=($!)
+    [ -n "$PID_FILE" ] && echo "yuk$i $!" >> "$PID_FILE"
+  done
+  wait "${PIDS[@]}"
+  exit 0
+fi
 
 if command -v stress-ng >/dev/null 2>&1; then
   echo "workload: stress-ng ile ${PROCS}x${per}MB"

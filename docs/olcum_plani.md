@@ -2,14 +2,16 @@
 
 **Karar (29.11):** Ölçümler `main`'deki araçların (`tests/measure/run.sh`, `tests/analysis/analyze.py`) tanımlarıyla yapılır. Aşama 1 önerisindeki tanımlardan farklar teknik raporda bu dokümandaki eşleştirme tablolarıyla açıklanır. Aşama 2 dokümanı, temel amaç ve özgün katkı korunduğu sürece kapsamın güncellenmesine izin veriyor.
 
-## 1. Ölçümden önce düzeltilmesi gereken: B-M12
-`run.sh` yükteki süreçleri servise bildirmiyor. Servis bir uygulamayı yalnızca odak bilgisiyle yönetime alıyor (`policy_on_focus`). Bu haliyle C ve D'de politika hiçbir uygulamaya dokunmaz ve sonuç B'den farklı çıkmaz. Raporun asıl kanıtı (politikanın etkisi) bu yüzden ortaya çıkmaz.
+## 1. Uygulamaların servise bildirilmesi (B-M12, düzeltildi)
+**Durum:** Aşağıdaki değişiklik `workload.sh` (`--start-delay`, `--pid-file`) ve `run.sh` içinde yapıldı. Her C/D çalıştırmasından sonra `meta.txt`'de `zperfd yonetime aldi: 7 uygulama` (6 yük + ölçer) ve `kademe 2 dondurma sayisi` satırlarını kontrol edin. `UYARI: ... gecersiz` satırı çıkarsa o çalıştırma kullanılmaz.
 
-**Gereken değişiklik:** Yalnızca C ve D'de, `run.sh` içinde, `pressure-e2e.sh`'deki yöntemle yapılır.
+Sorun neydi: `run.sh` yükteki süreçleri servise bildirmiyordu. Servis bir uygulamayı yalnızca odak bilgisiyle yönetime alıyor (`policy_on_focus`). Bu haliyle C ve D'de politika hiçbir uygulamaya dokunmaz ve sonuç B'den farklı çıkmaz. Raporun asıl kanıtı (politikanın etkisi) bu yüzden ortaya çıkmaz.
+
+**Yapılan değişiklik:** C ve D'de, `pressure-e2e.sh`'deki yöntemle. Adil karşılaştırma için yük dört senaryoda da aynı biçimde (ayrı süreçler, 3 sn gecikme) başlatılır.
 1. Yük başladıktan sonra `workload.sh`'nin başlattığı her "uygulama" sürecini ayrı bir adla servise odak olarak bildir (`ZperfClient.send_focus(ad, pid)`). Bu süreçler yönetime alınır ve kendi cgroup'larına taşınır.
 2. En son odağı ön plan ölçerine (`interaction_prober`, örneğin "onplan" adıyla) ver. Yük süreçleri arka planda kalır; kademe 1'de sıkıştırılır, kademe 2'de dondurulur. Ön plandaki ölçer korunur. Bu, önerideki "ön plandaki uygulama korunur" senaryosunun karşılığıdır.
-3. Süreçlerin bellek ayırmaya başlamadan önce bildirilmesi gerekir. cgroup v2'de sayfalar taşınmaz (B-M05): `pressure-e2e.sh`'deki gibi bellek ayırma birkaç saniye geciktirilir.
-4. **Kontrol:** C/D çalıştırmasında `zperfd.log` içinde `Yonetime alindi: ...` satırları ve kademe 2'de `donduruldu` satırları görülmeli.
+3. Süreçler bellek ayırmaya başlamadan önce bildirilir. cgroup v2'de sayfalar taşınmaz (B-M05); yük `--start-delay 3` ile bellek ayırmayı 3 sn geciktirir, ölçer bu süreyi de kapsar.
+4. **Kontrol:** `run.sh` bunu otomatik olarak `meta.txt`'ye yazar (yukarıdaki "Durum").
 
 ## 2. Senaryolar ve öneriyle eşleştirme
 | `main` | Tanım (`run.sh`) | Öneride karşılığı | Not |
