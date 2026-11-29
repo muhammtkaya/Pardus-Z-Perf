@@ -197,9 +197,12 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
   - [x] Toplayıcı fork'suz, zram etkin aygıttan (PR #4)
   - [x] Baskı sürerken periyodik çözme yok; servis `mlockall` + nice −10 + `oom_score_adj` −900 (B-M16, PR #5)
   - [x] Zaman damgalı günlük, `--no-reclaim`, E senaryosu; reclaim suçsuz, kilitlenme sistem genelinde (B-M17, PR #6–#7)
-- [~] `systemd/zperfd.service`: `ExecStopPost=-/usr/sbin/zperfd --cleanup` (kalan
-      grupları çözer, süreçleri oturumlarına geri koyar) + `OOMScoreAdjust=-900` (I-01).
-      WSL'de derlendi. **Kalan:** Pardus'ta `kill -9` testi (K3).
+- [x] `systemd/zperfd.service`: `ExecStopPost=-/usr/sbin/zperfd --cleanup` (kalan
+      grupları çözer, süreçleri oturumlarına geri koyar) + `OOMScoreAdjust=-900` (I-01, PR #9).
+      **Pardus'ta doğrulandı (29.11):** ana süreç `kill -9` ile öldürülünce `--cleanup`
+      aynı saniyede `app-mousepad` ve `app-xfce4-terminal`'i temizledi; Mousepad
+      `session-2.scope`'a döndü. Not: `systemctl kill` bütün cgroup'u öldürdüğü için
+      `ExecStopPost`'u da öldürür (B-M18); test `kill -9 <MainPID>` ile yapılmalı.
 - [x] `.deb` üret (`ln -sfn packaging/debian debian && dpkg-buildpackage -us -uc -b`)
       → BAŞARILI. Düzeltilenler: dpkg `CFLAGS` `-D_GNU_SOURCE`'u eziyordu (derleme
       kırılıyordu); Depends'e `python3-gi-cairo` (grafik), `polkitd` (pkcheck),

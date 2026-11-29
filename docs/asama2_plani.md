@@ -24,7 +24,7 @@
 |---|---|---|---|
 | K1 | ~~`run.sh`'nin yük süreçlerini servise bildirmesi (B-M12)~~ **Yapıldı** (PR #3) | | |
 | K2 | ~~A–D ölçümleri ve analiz~~ **Yapıldı** (29.11; PR #4–#7). Furkan: sonuçları ve rapor bölüm 7'yi okuyup yoruma katılmalı. | Raporun "Test ve değerlendirme" bölümü | Melih, Furkan (yorum) |
-| K3 | `zperfd.service`: `ExecStopPost` + `OOMScoreAdjust` (I-01). **Kod yazıldı** (`zperfd --cleanup`); kalan: Pardus'ta `kill -9` testi | Servis `SIGKILL` ile ölürse donmuş uygulamalar hemen çözülür | Melih (test) |
+| K3 | ~~`zperfd.service`: `ExecStopPost` + `OOMScoreAdjust` (I-01)~~ **Yapıldı ve doğrulandı** (PR #9; 29.11 `kill -9` testi, B-M18) | | |
 | K4 | `.deb`'i temiz Pardus'a kurup servis, autostart ve menüyü doğrulamak | README ve demo bu yolu kullanacak | Melih |
 | K5 | X11'de dondurmanın compositor'ı kilitlemediğini test etmek | Kullanıcı deneyimi riski | Melih |
 | K6 | `audio.c`'nin PipeWire ile çalışması (I-05) | Servis root; kullanıcının ses sunucusuna erişemeyebilir | Furkan |
