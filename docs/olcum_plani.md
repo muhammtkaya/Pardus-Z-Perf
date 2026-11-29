@@ -13,6 +13,8 @@ Sorun neydi: `run.sh` yükteki süreçleri servise bildirmiyordu. Servis bir uyg
 3. Süreçler bellek ayırmaya başlamadan önce bildirilir. cgroup v2'de sayfalar taşınmaz (B-M05); yük `--start-delay 3` ile bellek ayırmayı 3 sn geciktirir, ölçer bu süreyi de kapsar.
 4. **Kontrol:** `run.sh` bunu otomatik olarak `meta.txt`'ye yazar (yukarıdaki "Durum").
 
+**M1 ölçeri düzeltmesi (B-M14):** Ölçer eskiden gecikmeyi biriktiriyordu; düzeltildi. Bu düzeltmeden önce alınmış ölçümler kullanılmaz.
+
 ## 2. Senaryolar ve öneriyle eşleştirme
 | `main` | Tanım (`run.sh`) | Öneride karşılığı | Not |
 |---|---|---|---|
