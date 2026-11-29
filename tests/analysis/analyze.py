@@ -9,6 +9,11 @@ Olcutler (bu tur bir bellek-baski yoneticisi icin standart tanimlar; nihai
 rapordaki M1..M6 ifadeleriyle gerekirse uyumlanir):
 
   M1  Etkilesim takilmasi (ms)   : prober.csv stall; ort/p95/p99/max   (DUSUK iyi)
+      + toplam takilma (s), >1 sn takilma sayisi, olcum suresi (s).
+      Not: p95/p99 TIK basinadir. Olcer uzun bir takilmada tik atamaz, yani
+      30 sn'lik tek takilma tek ornek olur ("coordinated omission"). Agir
+      baskida yuzdelikler bu yuzden iyimser cikar; asil karsilastirma
+      toplam takilma ve max ile yapilmalidir.
   M2  Takas-giris etkinligi      : pswpin delta (sayfa)                (DUSUK iyi)
   M3  Bellek baskisi (PSI)       : some/full avg10 ort + some>%20 suresi (DUSUK iyi)
   M4  zram verimi                : sikistirma orani + kazanilan bellek  (YUKSEK iyi)
@@ -79,6 +84,10 @@ def analyze_dir(path):
     m["M1_p95"] = pctl(stalls, 95)
     m["M1_p99"] = pctl(stalls, 99)
     m["M1_max"] = max(stalls) if stalls else 0.0
+    m["M1_total_s"] = sum(stalls) / 1000.0
+    m["M1_over1s"] = sum(1 for s in stalls if s > 1000)
+    t_valid = [t for t in t_stall if t is not None]
+    m["M1_wall_s"] = (max(t_valid) / 1000.0) if t_valid else 0.0
 
     # PSI (M3) zaman serisi
     psi = read_csv(os.path.join(path, "psi.csv"))
@@ -145,6 +154,10 @@ def print_table(rows):
         ("M1 ort", "M1_mean", "{:.1f}"),
         ("M1 p95", "M1_p95", "{:.1f}"),
         ("M1 p99", "M1_p99", "{:.1f}"),
+        ("M1 max s", "M1_max", "{:.1f}", 1000.0),
+        ("M1 top s", "M1_total_s", "{:.1f}"),
+        ("M1 >1sn", "M1_over1s", "{}"),
+        ("sure s", "M1_wall_s", "{:.0f}"),
         ("M2 swapin", "M2_swapin_pages", "{:.0f}"),
         ("M3 some", "M3_some_mean", "{:.1f}"),
         ("M3 >%20", "M3_some_over20_pct", "{:.0f}%"),
@@ -154,12 +167,63 @@ def print_table(rows):
         ("M6 CPU%", "M6_cpu_pct", "{:.2f}"),
         ("M6 RSS", "M6_rss_mb", "{:.1f}"),
     ]
+    def cell(c, m):
+        v = m.get(c[1], 0)
+        if len(c) > 3:          # olcek (or. ms -> s)
+            v = v / c[3]
+        return c[2].format(v)
+
     header = " | ".join(f"{c[0]:>9}" for c in cols)
     print(header)
     print("-" * len(header))
     for m in rows:
-        line = " | ".join(f"{c[2].format(m.get(c[1], 0)):>9}" for c in cols)
-        print(line)
+        print(" | ".join(f"{cell(c, m):>9}" for c in cols))
+
+
+SUMMARY_KEYS = [
+    ("M1 top s", "M1_total_s", 1.0, "{:.1f}"),
+    ("M1 max s", "M1_max", 1000.0, "{:.1f}"),
+    ("M1 p95", "M1_p95", 1.0, "{:.0f}"),
+    ("M1 >1sn", "M1_over1s", 1.0, "{:.1f}"),
+    ("sure s", "M1_wall_s", 1.0, "{:.0f}"),
+    ("M3 some", "M3_some_mean", 1.0, "{:.1f}"),
+    ("M5 OOM", "M5_oom", 1.0, "{:.0f}"),
+]
+
+
+def summarize(rows):
+    """Senaryo basina ortalama (min-max) ve B'ye gore degisim."""
+    groups = {}
+    for m in rows:
+        groups.setdefault(m["label"], []).append(m)
+    means = {}
+    print()
+    print("Senaryo ozeti: ortalama (min-max), n = calistirma sayisi")
+    header = f"{'Senaryo':>7} | {'n':>2} | " + " | ".join(f"{k[0]:>20}" for k in SUMMARY_KEYS)
+    print(header)
+    print("-" * len(header))
+    for lab in sorted(groups):
+        g = groups[lab]
+        cells = []
+        for name, key, sc, fmt in SUMMARY_KEYS:
+            vals = [m.get(key, 0) / sc for m in g]
+            mean = sum(vals) / len(vals)
+            means[(lab, key)] = mean
+            cells.append(f"{fmt.format(mean)} ({fmt.format(min(vals))}-{fmt.format(max(vals))})")
+        print(f"{lab:>7} | {len(g):>2} | " + " | ".join(f"{c:>20}" for c in cells))
+
+    if "B" in groups:
+        print()
+        print("B'ye gore degisim (ortalamalar; negatif = iyilesme)")
+        for lab in sorted(groups):
+            if lab == "B":
+                continue
+            parts = []
+            for name, key, sc, fmt in SUMMARY_KEYS[:4]:
+                b = means.get(("B", key), 0)
+                v = means.get((lab, key), 0)
+                parts.append(f"{name}: {100.0 * (v - b) / b:+.0f}%" if b else f"{name}: -")
+            print(f"  {lab}: " + ", ".join(parts))
 
 
 def make_charts(rows, out_dir):
@@ -234,6 +298,7 @@ def main():
     rows = [analyze_dir(p) for p in paths]
     rows.sort(key=lambda m: m["label"])
     print_table(rows)
+    summarize(rows)
 
     if args.out:
         make_charts(rows, args.out)

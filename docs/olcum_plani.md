@@ -40,7 +40,7 @@ Sorun neydi: `run.sh` yükteki süreçleri servise bildirmiyordu. Servis bir uyg
 
 | Hedef | Ölçüt | Durum |
 |---|---|---|
-| H1 | C'nin (ve D'nin) **M1 p95** değeri B'ninkinden en az %30 düşük | Önerinin M1 hedefi |
+| H1 | C'nin (ve D'nin) **M1 toplam takılma** süresi B'ninkinden en az %30 düşük (max ve p95 ek bilgi) | Önerinin M1 hedefi. Ağır baskıda p95 yanıltıcı (B-M15, §8). |
 | H2 | C/D'de **M5 = 0** (OOM yok) | Önerinin M4 hedefi |
 | H3 | C/D'de PSI (M3) B'den düşük | Ek |
 | H4 | Donmuş uygulamanın dönüşü < 3 sn | Önerinin M6 hedefi; elle ölçülür |
@@ -101,3 +101,25 @@ Uçtan uca test, politikanın mekanizmasını tek bir çalıştırmada gösteriy
 - Yük sentetiktir. Gerçek uygulamaların bellek erişim deseni farklıdır (`--apps` kipi gerçek uygulamalarla denenebilir; B-M13'e dikkat).
 - 3 tekrar istatistiksel olarak zayıftır. Küçük farklarda "anlamlı fark" iddiası yapılmaz.
 - Ana bilgisayarın arka plan yükü ölçümleri etkileyebilir.
+- Disk sınırı 20 MB/s ayarlandı; ölçülen yazma hızı 11,6 MB/s (`dd`, `oflag=direct`, `$HOME`'a).
+- 6 `stress-ng` işçisi CPU'yu da yükler (CPU sınırı %40). Takılmanın bir kısmı bellekten değil CPU'dan gelebilir; bu etki dört senaryoda aynıdır.
+
+## 8. İlk tam tur (29.11, `--duration 120 --mem-mb 1800 --procs 6`)
+12 çalıştırmanın hepsi geçerli: C/D'de 7/7 uygulama yönetime alındı, hiçbir senaryoda OOM yok. Değerler `run.sh` özetinden (toplam takılma = n × ortalama).
+
+| Senaryo | Toplam takılma (sn), 3 çalıştırma | Ortalama | B'ye göre | Max takılma (sn), ortalama | p95 (ms), ortalama | Kademe 2 dondurma |
+|---|---|---|---|---|---|---|
+| A | 228, 342, 380 | 316 | +2% | 279 | 204 | — |
+| B | 258, 358, 316 | 311 | — | 297 | 88 | — |
+| C | 114, 144, 215 | 158 | **−49%** | 135 | 148 | 8, 0, 3 |
+| D | 145, 139, 230 | 171 | **−45%** | 154 | 86 | 0, 0, 6 |
+
+**Yorum:**
+- Bu yük düzeyinde sistem her senaryoda dakikalarca yanıt vermiyor. Ölçer 120 sn'lik ölçümü 3–7 dakikada bitirebildi.
+- zperfd toplam takılmayı ve en uzun takılmayı yaklaşık yarıya indiriyor. H1 (≥%30) toplam takılmaya göre tutuyor. H2 (OOM yok) tutuyor.
+- p95 bu karşılaştırmada kullanılamaz (B-M15): en çok takılan çalıştırma en az örneği üretiyor.
+- Yalnız zram (B) disk takasına (A) göre kazanç sağlamıyor. Fark politikadan geliyor. Bu, önerinin ana savını destekler.
+- Kademe 2'nin hiç dondurmadığı çalıştırmalarda da kazanç var; etki büyük ölçüde kademe 1 geri kazanımından geliyor olabilir. Raporda iddia buna göre sınırlanır.
+- Çalıştırmalar arası fark büyük (C: 114–215 sn). 3 tekrarla "yaklaşık yarıya" demek doğru; kesin yüzde vermek yanlış olur.
+
+**İkinci tur (önerilen):** Orta baskı düzeyinde (`--mem-mb 1400`), aynı sıra ve tekrar sayısıyla. Sistem orada kilitlenmezse p95 de anlamlı olur ve rapor iki baskı düzeyini gösterir.
