@@ -25,7 +25,7 @@
 | K1 | ~~`run.sh`'nin yük süreçlerini servise bildirmesi (B-M12)~~ **Yapıldı** (PR #3) | | |
 | K2 | ~~A–D ölçümleri ve analiz~~ **Yapıldı** (29.11; PR #4–#7). Furkan: sonuçları ve rapor bölüm 7'yi okuyup yoruma katılmalı. | Raporun "Test ve değerlendirme" bölümü | Melih, Furkan (yorum) |
 | K3 | ~~`zperfd.service`: `ExecStopPost` + `OOMScoreAdjust` (I-01)~~ **Yapıldı ve doğrulandı** (PR #9; 29.11 `kill -9` testi, B-M18) | | |
-| K4 | `.deb`'i temiz Pardus'a kurup servis, autostart ve menüyü doğrulamak | README ve demo bu yolu kullanacak | Melih |
+| K4 | `.deb`'i temiz Pardus'a kurup servis, autostart ve menüyü doğrulamak (kontrol listesi: [k4_kontrol.md](k4_kontrol.md)) | README ve demo bu yolu kullanacak | Melih |
 | K5 | ~~X11'de dondurmanın compositor'ı kilitlemediği~~ **Yapıldı** (29.11; B-M19 bulundu ve düzeltildi) | | |
 | K6 | `audio.c`'nin PipeWire ile çalışması (I-05) | Servis root; kullanıcının ses sunucusuna erişemeyebilir | Furkan |
 | K8 | ~~Donmuş uygulamanın dönüş süresi (H4)~~ **Yapıldı**: servis 0–4 ms. Kalan: kronometre ölçümlerini rapora yazmak | | Melih |

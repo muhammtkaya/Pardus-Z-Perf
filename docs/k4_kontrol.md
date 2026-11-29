@@ -1,0 +1,111 @@
+# K4: Temiz Pardus'ta kurulum kontrol listesi
+
+Amaç: Projeyi hiç görmemiş biri, temiz bir Pardus 25 XFCE'de **yalnızca
+README'yi izleyerek** paketi kurup çalıştırabiliyor mu? (Aşama 2 planı K4;
+teslim kontrol listesindeki "temiz Pardus" maddesi.)
+
+Kural: README'de yazmayan hiçbir şeyi yapmayın. README'de olmayan bir şey
+yapmak zorunda kaldıysanız, bu bir bulgudur. En alttaki tabloya yazın.
+
+## 0. Hazırlık
+- [ ] Ölçüm sanal makinesinin şu anki durumunun anlık görüntüsünü alın (örn. `k4-oncesi`). K4 bu makinede yapılmayacak.
+- [ ] Temiz bir sanal makine hazırlayın: Pardus 25.2 XFCE, 2 GB RAM, internet bağlantısı. Projeyle ilgili hiçbir şey kurulu olmasın.
+- [ ] Kurulum biter bitmez anlık görüntü alın (`temiz`). Bir adım bozulursa buraya dönersiniz.
+- [ ] Mümkünse README'yi projeyi bilmeyen biri izlesin (Furkan ya da bir arkadaş); siz yalnızca not alın.
+- [ ] Not için: Her adımda geçen süreyi ve takıldığınız yeri yazın.
+
+## 1. Gereksinimler (README → Gereksinimler)
+README'deki beş kontrol komutunu çalıştırın.
+
+| Komut | Beklenen | Tamam |
+|---|---|---|
+| `grep VERSION_ID /etc/os-release` | `25.x` | [ ] |
+| `uname -r` | `6.12...` | [ ] |
+| `echo $XDG_SESSION_TYPE` | `x11` | [ ] |
+| `ls /proc/pressure/memory` | dosya var | [ ] |
+| `stat -fc %T /sys/fs/cgroup` | `cgroup2fs` | [ ] |
+
+- [ ] `git` kurulu mu? Değilse `git clone` adımı çalışmaz; README bunu söylemiyor. Not edin.
+
+## 2. Kurulum, Yol A (`.deb`)
+- [ ] `git clone ...` ve `cd Pardus-Z-Perf` çalıştı.
+- [ ] `sudo apt install -y build-essential debhelper` hatasız bitti.
+- [ ] `ln -sfn packaging/debian debian && dpkg-buildpackage -us -uc -b && rm debian` hatasız bitti. Bir üst klasörde `zperf_0.1.0_amd64.deb` var (`ls ../*.deb`).
+  - Uyarı satırları normaldir; `dpkg-buildpackage: error` gördüyseniz durun ve çıktıyı kaydedin.
+- [ ] `sudo apt install ../zperf_0.1.0_amd64.deb` bağımlılıkları da kurarak bitti.
+- [ ] **Kontrol:** `systemctl is-active zperfd` kurulumdan hemen sonra ne diyor? Paketleme aracı servisi kendiliğinden etkinleştirip başlatıyor olabilir. Cevabı yazın: ______
+- [ ] `sudo systemctl enable --now zperfd` hatasız bitti.
+
+## 3. Servis (README → Çalıştırma)
+| Kontrol | Beklenen | Tamam |
+|---|---|---|
+| `systemctl status zperfd` | `active (running)` | [ ] |
+| `journalctl -u zperfd -b` | `Bellek kilitlendi (mlockall).` satırı | [ ] |
+| aynı günlük | 5 sn'de bir `Periyodik durum ... -> KADEME 0` | [ ] |
+| `cat /proc/swaps` | `/dev/zram0`, öncelik 100 | [ ] |
+| `ls /etc/zperf/profiles/` | `dengeli`, `ofis`, `akilli-tahta` profilleri | [ ] |
+| `which zperfd zperf-agent zperf-gui` | sırasıyla `/usr/sbin/...`, `/usr/bin/...`, `/usr/bin/...` | [ ] |
+
+## 4. Ajanın otomatik başlaması
+- [ ] Oturumu kapatıp açın.
+- [ ] `pgrep -af zperf-agent` bir süreç gösteriyor.
+- [ ] Mousepad'i açın ve pencereye tıklayın. `journalctl -u zperfd -n 20` çıktısında `Yonetime alindi: mousepad` satırı var.
+- [ ] Panel menüsünü açıp kapatın. Günlükte `wrapper` adlı bir uygulama **görünmüyor** (B-M19).
+- [ ] `ls /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/` çıktısında `app-mousepad` var.
+
+## 5. Menü ve arayüz
+- [ ] Menüde **Pardus Z-Performans** var (Sistem kategorisi). Tıklayınca arayüz açılıyor.
+- [ ] Arayüzde baskı ve kademe görünüyor; uygulama listesinde mousepad var.
+- [ ] Profili **Akıllı Tahta** yapın. Şifre **sorulmuyor** (polkit, etkin oturum). Günlükte `Profil degisti: akilli-tahta` satırı var.
+- [ ] Mousepad için "asla dondurma"yı işaretleyip kaldırın; günlükte `Ayar: mousepad 'asla dondurma' = 1` ve `= 0` satırları var.
+- [ ] Politikayı kapatıp yeniden açın. Günlükte `Yonetim kapatildi` ve `Yonetim acildi` satırları var.
+
+## 6. Test senaryoları (README → Örnek kullanım)
+### 6.1 Elle senaryo
+- [ ] `stress-ng` kurulu mu? Değilse README'deki komut çalışmaz. (Gereksinimler tablosunda yazıyor ama senaryoda kurma komutu yok.) Not edin; kurun: `sudo apt install -y stress-ng`.
+- [ ] Terminal için arayüzde "asla dondurma"yı işaretleyin (README ipucu).
+- [ ] README'deki 1–6. adımları izleyin.
+- [ ] Günlükte `sikistirildi ve donduruldu` satırı görünüyor.
+- [ ] LibreOffice'e dönünce `Odak: libreoffice cozuldu` satırı görünüyor; yazdığınız metin yerinde. (Günlükteki ad farklıysa, örn. `libreoffice-writer`, gerçek adı yazın; README'yi düzeltiriz.)
+- [ ] Video bütün senaryo boyunca aktı.
+- [ ] "Çöz" düğmesi: Günlükte `Elle cozuldu: ... (60 sn yeniden dondurulmayacak)` satırı görünüyor.
+- [ ] **H4 kronometre ölçümü** (rapordaki boşluk için): Donmuş uygulamaya tıkladığınız andan, uygulamanın tepki verdiği (yazdığınız harfin göründüğü) ana kadar geçen süreyi üç kez ölçün: ___ , ___ , ___ sn.
+- [ ] stress-ng bitince (120 sn) birkaç dakika içinde kademe 0'a döndü; donuk uygulama kalmadı.
+
+### 6.2 Otomatik uçtan uca test
+- [ ] `make && sudo tests/load/pressure-e2e.sh` çalıştırın.
+- [ ] **Beklenen sorun:** Betik, kurulu servis çalışırken `zperfd zaten calisiyor; once durdurun.` deyip çıkar. README bunu söylemiyor. Gördüyseniz not edin; sonra `sudo systemctl stop zperfd` ile durdurup yeniden deneyin.
+- [ ] Sonunda `SONUC: GECTI` yazıyor.
+- [ ] `sudo systemctl start zperfd` ile servisi yeniden başlatın.
+
+### 6.3 Birim testleri
+- [ ] `tests/run-unit-tests.sh` geçti.
+- [ ] `sudo tests/run-unit-tests.sh` geçti.
+- [ ] `tests/test_agent_reconnect.py` geçti.
+
+## 7. Çökme ve yeniden başlatma
+- [ ] Bir uygulama donukken `sudo kill -9 $(systemctl show -p MainPID --value zperfd)` çalıştırın.
+- [ ] Günlükte `--cleanup` satırı var; uygulama aynı saniyede çözülmüş (`cat /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/app-*/cgroup.freeze` hep `0`).
+- [ ] Servis 2 sn içinde yeniden başladı (`systemctl is-active zperfd`).
+- [ ] Makineyi yeniden başlatın. Servis ve ajan kendiliğinden geldi; zram kurulu.
+
+## 8. Kaldırma (README → Kaldırma)
+- [ ] `sudo apt remove zperf` hatasız bitti.
+- [ ] `systemctl status zperfd` artık servisi bulamıyor ya da `inactive` diyor.
+- [ ] `cat /proc/swaps` içinde zram yok.
+- [ ] `ls /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/` ya yok ya boş; donuk uygulama kalmadı.
+- [ ] **Kontrol:** `ls /etc/xdg/autostart/zperf-agent.desktop /etc/zperf` hâlâ var mı? `/etc` altındaki dosyalar `apt remove` sonrası kalabilir, `apt purge` gerekebilir. Cevabı yazın: ______
+- [ ] Oturumu kapatıp açın; hata penceresi çıkmıyor.
+
+## 9. Sonuç
+- [ ] Toplam kurulum süresi (klondan servis çalışana kadar): ______ dk
+- [ ] Projeyi görmemiş biri README'yi izleyerek tamamlayabildi: evet / hayır
+- [ ] Bulgular README'ye işlendi (PR: ______)
+- [ ] `docs/asama2_plani.md` K4 ve teslim kontrol listesi güncellendi.
+
+## Bulgular
+| # | Adım | Ne oldu | Beklenen | Çıktı / ekran görüntüsü |
+|---|---|---|---|---|
+| 1 | | | | |
+| 2 | | | | |
+| 3 | | | | |
