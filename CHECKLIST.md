@@ -128,6 +128,9 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
 
 ## ⬜ Yapılacaklar
 
+> Aşama 2 teslimi (7 Aralık) için kalan işler, takvim ve teslim kontrol listesi:
+> [docs/asama2_plani.md](docs/asama2_plani.md).
+
 ### Pardus XFCE/X11'de çalıştırma (bare metal)
 - [~] Ajan + arayüz gerçek XFCE oturumunda: ikisi de normal kullanıcıyla
       açılıyor (çökme yok). **Kalan:** canlı servisle elle doğrulama (libwnck odak,
@@ -172,10 +175,19 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
       `frozen` olayı yayınlandı, kapanışta zram/soket/donmuş cgroup kalmadı
 - [x] PSI uyanış fırtınası: baskıda ~18 uyanış/sn ölçüldü → politika en fazla
       1/sn çalışacak şekilde birleştirildi; < 4 MB belleği olan uygulamaya reclaim yok
-- [ ] Oturum cgroup'undan taşımanın systemd/logind ile çakışmadığını doğrula
-      (risk maddesi; gerekirse D-Bus transient scope'a geç)
+- [x] **Oturum cgroup'undan taşıma ve logind/polkit** (PR #1, 2026-11-29): kök
+      düzeydeki `zperf.slice`'a taşınan uygulamalar oturumdan kopuyor, polkit
+      reddediyordu (arayüzden ayar değiştirme `yetki-yok`; B-M11). Gruplar artık
+      sahiplerinin dilimi altında (`user-<uid>.slice/zperf/app-<ad>`); bırakılırken
+      süreçler eski cgroup'larına (`session-N.scope`) dönüyor; açılışta önceki
+      çalışmadan kalan gruplar çözülüyor. Pardus 25.2: birim testleri 6/6,
+      `pressure-e2e.sh` GEÇTİ, ajan açıkken arayüzden ayar değiştirme çalışıyor.
 - [ ] X11'de bir uygulamayı dondurmanın compositor'ı kilitlemediğini test et
 - [ ] `sudo tests/measure/run.sh` ile A/B/C/D ölçümlerini al, `analyze.py` ile M1–M6
+      **Önce:** `run.sh` yükteki süreçleri servise bildirmiyor; C/D'de politika
+      hiçbir uygulamaya dokunmaz (B-M12). Plan ve öneriyle eşleştirme:
+      [docs/olcum_plani.md](docs/olcum_plani.md)
+- [ ] `systemd/zperfd.service`: `ExecStopPost` ile thaw-all + `OOMScoreAdjust` (I-01)
 - [x] `.deb` üret (`ln -sfn packaging/debian debian && dpkg-buildpackage -us -uc -b`)
       → BAŞARILI. Düzeltilenler: dpkg `CFLAGS` `-D_GNU_SOURCE`'u eziyordu (derleme
       kırılıyordu); Depends'e `python3-gi-cairo` (grafik), `polkitd` (pkcheck),
@@ -187,7 +199,9 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
 ## Not: bilinen küçük konular
 - Depo Windows'tan yüklendiği için betiklerde çalıştırma izni yoktu; git'te `+x` verildi.
 - `test_cgroup` reclaim adımı takas ister; zram yoksa test geçici zram kurar.
-- Çıkışta boş `zperf.slice` dizini kalır (zararsız; yeniden başlatmada kullanılır).
+- Uygulama grupları `user-<uid>.slice/zperf/` altında açılır (kullanıcı dilimi
+  dışındaki süreçler için eski taban `zperf.slice`); çıkışta boşalan taban
+  dizinler silinir (PR #1).
 - Geliştirme WSL2'de yapıldı; WSL çekirdeği lz4 desteklemiyor (Pardus destekliyor).
 - **Üst klasör adında boşluk var** ("Pardus Z-Performance") → mutlak yollu derleme
   komutlarında yolun tırnaklanması şart (`-I"$S"`). `make` göreli yol kullandığı
