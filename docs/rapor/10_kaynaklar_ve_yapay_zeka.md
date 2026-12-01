@@ -35,21 +35,46 @@ projeler: Meta senpai/TMO, Android lmkd.
 
 ## 10.3 Yapay zekâ kullanımı
 
-Yapay zekâ çıktıları doğrudan kullanılmamış; teknik iddialar çekirdek belgeleri, man
-sayfaları ve Debian telif dosyaları gibi birincil kaynaklardan, kod değişiklikleri ise
-Pardus üzerinde testlerle doğrulanmıştır. Teslim edilen kodun tamamı grup üyelerince
-incelenmiş ve anlaşılmıştır.
+Yapay zekâ araçları yalnızca fikir ve belge aşamasında değil, **kod yazımında da**
+kullanılmıştır; aşağıda hangi işte kullanıldığı ayrı ayrı belirtilmiştir. Yapay
+zekânın ürettiği her kod değişikliği ayrı bir dalda pull request olarak sunulmuş,
+Pardus 25.2 üzerinde (sanal makinede) elle, birim testleriyle ve uçtan uca testle
+denendikten sonra birleştirilmiştir. Teknik iddialar çekirdek belgeleri, man sayfaları
+ve Debian telif dosyaları gibi birincil kaynaklarla karşılaştırılmıştır. Yapay
+zekânın önerdiği teşhislerin ikisi ölçümle çürütülmüş ve bu sonuçlar raporda olduğu
+gibi verilmiştir (B-M16'nın ilk varsayımı, B-M17; Bölüm 7.5). Teslim edilen kodun
+tamamı grup üyelerince incelenmiş ve anlaşılmıştır.
 
 - **Gemini:** Proje fikri araştırması ve ilk öneri taslağı.
-- **Claude** (Melih): fikir listesi; öneri analizi ve revizyonu; çalışma rehberi; ön
-  inceleme betiği; lisans doğrulama; Aşama 2 dokümanları; polkit/oturum hatasının
-  (B-M11) teşhisi ve PR #1'deki `cgroup.c` düzeltmesi. Düzeltme önce sanal makinede
-  elle, sonra birim ve uçtan uca testlerle Pardus'ta doğrulandı.
+- **Claude** (Melih), Aşama 1 ve Aşama 2'nin başı: fikir listesi; öneri analizi ve
+  revizyonu; çalışma rehberi; ön inceleme betiği; lisans doğrulama; Aşama 2
+  dokümanları; polkit/oturum hatasının (B-M11) teşhisi ve PR #1'deki `cgroup.c`
+  düzeltmesi.
+- **Claude** (Melih), ölçüm ve son düzeltmeler (PR #3–#15). Kodu Claude yazdı,
+  Melih Pardus'ta çalıştırıp sonuçları geri bildirdi:
+  - **Ölçüm düzeneği:** `tests/measure/run.sh` (yük süreçlerinin servise
+    bildirilmesi, baskı altında süreç açmayan veri toplayıcı, E senaryosu) ve
+    `tests/analysis/analyze.py` (toplam takılma ölçütü, senaryo özetleri, grafikler).
+  - **Ölçüm sonuçlarının yorumu ve teşhis:** B-M15–B-M17; `docs/olcum_plani.md`
+    §8–§12.
+  - **Servis değişiklikleri (`src/zperfd/`):**
+    - kendini koruma (`mlockall`, nice, `oom_score_adj`);
+    - kademe 2'de periyodik çözmenin ertelenmesi (B-M16);
+    - zaman damgalı günlük ve `--no-reclaim` teşhis seçeneği;
+    - `--cleanup` ve systemd `ExecStopPost` güvenlik ağı (I-01, B-M18);
+    - yeniden açılan uygulamanın gruba alınması (B-M19);
+    - elle çözülen uygulamaya 60 sn koruma (B-M20).
+  - **Ajan:** panel ve menü pencerelerinin yönetime alınmaması (`focus.py`, B-M19).
+  - **Belgeler:** README güncellemeleri, `docs/bulgular.md`'deki B-M15–B-M20
+    kayıtları, K4 kontrol listesi, bu raporun Bölüm 7'si ve diğer bölümlerin koda
+    göre gözden geçirilmesi.
 - **Üye 1 (Furkan) kullanımı:** [doldurulacak]
 
 **Taslak paragraf (rapora):**
 > Projede yapay zekâ araçlarından fikir araştırması, teknik analiz, belge hazırlama ve
-> [kodlama amaçları] için yararlanılmıştır. Yapay zekâ çıktıları doğrudan kullanılmamış;
-> teknik iddialar birincil kaynaklardan, kod değişiklikleri ise Pardus üzerinde
-> testlerle doğrulanmıştır. Teslim edilen kodun tamamı grup üyelerince incelenmiş ve
+> kod yazımı için yararlanılmıştır. Yapay zekânın ürettiği kod değişiklikleri pull
+> request olarak sunulmuş ve Pardus üzerinde elle, birim ve uçtan uca testlerle
+> denendikten sonra birleştirilmiştir. Teknik iddialar birincil kaynaklarla
+> karşılaştırılmış, yapay zekânın önerdiği ve ölçümle çürütülen teşhisler de raporda
+> belirtilmiştir. Teslim edilen kodun tamamı grup üyelerince incelenmiş ve
 > anlaşılmıştır.

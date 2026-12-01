@@ -56,7 +56,7 @@ Proje geliştirilirken, çalışan kodun ve ölçümlerin ortaya çıkardığı 
 | Önerideki | Gerçekleştirilen | Gerekçe |
 |---|---|---|
 | Uygulamalar kök düzeyde `zperf.slice` altında | `user-<uid>.slice/zperf/app-<ad>`; bırakılırken eski yerine | B-M11: kök düzeyde polkit ve oturum bozuluyordu (PR #1) |
-| Kurban: en uzun süredir odaksız **ve** en çok bellek kullanan | Bellek ağırlıklı skor (`pick_victim`) | B-M07; [gerekçe doldurulacak] |
+| Kurban: en uzun süredir odaksız **ve** en çok bellek kullanan | Odakta olmayan adaylar arasında anlık `memory.current`'ı en yüksek olan (`pick_victim`); odak geçmişi kullanılmaz | B-M07; [gerekçe doldurulacak] |
 | Ölçüm A–D ve M1–M6 (öneri tanımları) | `run.sh`/`analyze.py` tanımları; asıl karşılaştırma C/D–B | [olcum_plani.md](../olcum_plani.md) §2–3 |
 | M3 (sekme sayısı), M6 (dönüş süresi) otomatik | M3 ölçülmedi; M6 elle | Sentetik, sabit boyutlu yük |
 | Ses algılama ajanda | Serviste (`audio.c`, `pactl`) | Uygulama tercihi; PipeWire doğrulaması [K6] |

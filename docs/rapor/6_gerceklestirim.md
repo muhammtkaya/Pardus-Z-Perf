@@ -26,9 +26,12 @@ kademe **doğrudan bir tetikleyici olarak ifade edilemez.** Çözüm: düşük e
   çözülür. Uzun süre donuk kalan uygulama, profildeki süre dolunca ve baskı kademe
   2'nin altına inince periyodik olarak kısa süreliğine çözülür.
 
-**Kurban seçimi (B-M07).** `pick_victim` skoru bellek ağırlıklıdır: en çok bellek
-tüketen, odakta olmayan, donmamış uygulama seçilir; bellek eşit/sıfırsa saf LRU'ya
-düşer. Öneri "en uzun süredir odaksız **ve** en çok bellek kullanan" diyordu; bu
+**Kurban seçimi (B-M07).** `pick_victim`, adaylar arasında **o an en çok bellek
+kullananı** seçer; bellek (`memory.current`) her çağrıda yeniden okunur. Aday
+olmayanlar: odaktaki uygulama, donmuş olanlar, "asla dondurma" işaretliler ve
+`ZPERF_PROTECT` listesindekiler, elle çözüldükten sonraki 60 sn içindekiler ve ses
+çalanlar. Odak geçmişi (LRU) seçimde kullanılmaz; bellek eşitse yönetim listesinde
+önce gelen seçilir. Öneri "en uzun süredir odaksız **ve** en çok bellek kullanan" diyordu; bu
 bilinçli bir sapmadır [gerekçe Üye 1'den].
 
 ## 6.3 cgroup yönetimi ve karşılaşılan problemler

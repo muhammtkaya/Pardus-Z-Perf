@@ -40,8 +40,8 @@ Bellek dolunca video takılmaya başlıyor, dokunmatik ekran tepki vermiyor ve
 
 **Z-Performans ile:** PSI, bellek baskısının yükseldiğini birkaç yüz milisaniye
 içinde fark eder. Önce odakta olmayan uygulamaların soğuk sayfalarını zram'e iter;
-baskı sürerse en uzun süredir kullanılmayan uygulamayı (ör. LibreOffice) dondurup
-belleğini sıkıştırır. Video akmaya devam eder. Öğretmen LibreOffice'e geçtiğinde
+baskı sürerse odakta olmayan uygulamalar arasında o an en çok bellek kullananı
+(ör. LibreOffice) önce sıkıştırır, sonra dondurur. Video akmaya devam eder. Öğretmen LibreOffice'e geçtiğinde
 uygulama çözülür ve belge kaybolmaz.
 
 ## 2.4 Amaç
