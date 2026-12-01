@@ -161,9 +161,16 @@ toplam takılmasının B'ninkinden en az %30 düşük olması olarak sınandı.
 | Her ikisi | OOM | 0 | 0 | 0 | 0 |
 | Her ikisi | zperfd RSS | — | — | 1,7–1,9 MB | 1,7–1,8 MB |
 
-[Şekil 4: `rapor/tur1/m1_stall.png`, ağır baskıda toplam takılma. Çubuk ortalamayı,
-noktalar tek tek çalıştırmaları gösterir.]
-[Şekil 5: `rapor/tur2/m1_stall.png`, orta baskıda toplam takılma.]
+![Şekil 4](sekil/sekil4_agir_baski.png)
+
+**Şekil 4.** Ağır baskıda (1800 MB) senaryo başına ön plandaki toplam takılma (sn).
+Çubuk ortalamayı, noktalar tek tek çalıştırmaları gösterir. C ve D'nin altı
+çalıştırmasının hepsi, B'nin üç çalıştırmasının hepsinden düşük.
+
+![Şekil 5](sekil/sekil5_orta_baski.png)
+
+**Şekil 5.** Orta baskıda (1400 MB) aynı ölçüt. Senaryolar arasındaki fark
+çalıştırmalar arasındaki dağılımdan küçük; zperfd'nin ölçülebilir bir faydası yok.
 
 **Ağır baskı (1800 MB).** zperfd toplam takılmayı yaklaşık yarıya indirdi: C'de %49,
 D'de %45 azalma. En uzun takılma da yaklaşık yarıya indi; yük iki kat hızlı

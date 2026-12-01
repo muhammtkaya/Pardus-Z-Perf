@@ -81,19 +81,22 @@ def main():
     ax1.set_ylim(bottom=0)
     ax1.grid(alpha=0.3)
     ax1.legend(loc="lower left", fontsize=8)
-    ax1.set_title("Uçtan uca test: odaktaki B korunur, arka plandaki A "
-                  "sıkıştırılıp dondurulur", fontsize=10)
+    ax1.set_title("Uçtan uca test: A ve B'nin belleği ve bellek baskısı",
+                  fontsize=10)
 
     ax2.plot(t, c["some_avg10"], color="#7d3c98", lw=1.8, label="PSI some avg10")
     ax2.plot(t, c["full_avg10"], color="#7d3c98", lw=1.2, ls="--",
              label="PSI full avg10")
     ax2.axhline(K1_SOME, color="#888", lw=0.8, ls=":")
     ax2.axhline(K2_SOME, color="#444", lw=0.8, ls=":")
+    ax2.axhline(K2_FULL, color="#7d3c98", lw=0.8, ls=":")
     xmax = t[-1] if t else 1
     ax2.text(xmax, K1_SOME, " kademe 1 (some)", va="bottom", ha="right",
              fontsize=7, color="#666")
     ax2.text(xmax, K2_SOME, " kademe 2 (some)", va="bottom", ha="right",
              fontsize=7, color="#444")
+    ax2.text(0, K2_FULL, " kademe 2 (full)", va="bottom", ha="left",
+             fontsize=7, color="#7d3c98")
     for s, _ in spans:
         ax1.axvline(s, color="#c0392b", lw=0.8)
         ax2.axvline(s, color="#c0392b", lw=0.8)
