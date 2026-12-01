@@ -14,7 +14,7 @@ test edilmiştir:
 - Birim testlerinin altısı da geçiyor (`sudo tests/run-unit-tests.sh`); uçtan uca
   test (`pressure-e2e.sh`) geçiyor.
 - **Mekanizma doğru:** Uçtan uca testte odaktaki uygulama korundu, arka plandaki
-  uygulama kademe 2'de önce sıkıştırıldı (300 MB → 140 MB) sonra donduruldu, kapanışta
+  uygulama kademe 2'de önce sıkıştırıldı (300 MB → 70 MB) sonra donduruldu, kapanışta
   sistem temiz bırakıldı.
 - **Etki (ölçüm):** Ağır baskıda (1800 MB) zperfd, ön plandaki toplam takılmayı yalnız
   zram'a göre yaklaşık yarıya indirdi (6 C/D çalıştırmasının hepsi 3 B çalıştırmasından

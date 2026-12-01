@@ -51,16 +51,33 @@ gerçek cgroup arayüzünü kullandığı için root gerektirir.
 - Yaklaşık 300 MB ayıran iki "uygulama" (A ve B) servise bildirilir; odak önce A'ya, sonra B'ye verilir.
 - Bellek baskısı `MemoryHigh=400M` ile sınırlanmış bir scope içindeki `stress-ng` ile üretilir; masaüstü kilitlenmez.
 
-Test şunları doğruladı:
+Test şunları doğruladı (son çalıştırma 1.12, Pardus 25.2 sanal makinesi; `SONUC: GECTI`):
 1. PSI tetikleyicisi servisi uyandırdı.
-2. Odaktaki B'ye hiç dokunulmadı.
-3. Arka plandaki A, kademe 2'de önce sıkıştırıldı, sonra donduruldu: bellek 300 MB'tan 140 MB'a indi.
+2. Odaktaki B hiç dondurulmadı ve servis ona geri kazanım uygulamadı.
+3. Arka plandaki A, kademe 2'de önce sıkıştırıldı, sonra donduruldu: belleği 300 MB'tan 70 MB'a indi.
 4. Kapanışta donmuş uygulama, zram aygıtı ya da soket kalmadı; süreçler eski oturumlarına geri taşındı.
 
 Ayrıca normal kullanıcının ayar komutu polkit üzerinden kabul edildi, başka bir
 kullanıcının sürecine odak bildirimi reddedildi. **Şekil 3** bu çalıştırmanın zaman
-serisini (A ve B'nin belleği, PSI, dondurma anı) gösterir. [Şekil 3:
-`pressure-sonuc/timeline.csv`'den çizilecek.]
+serisini gösterir.
+
+![Şekil 3](sekil/sekil3_e2e.png)
+
+**Şekil 3.** Uçtan uca testte A ve B'nin belleği (`memory.current`) ve PSI. Gölgeli
+alan A'nın donuk olduğu süredir. Baskı, Dengeli profilin kademe 2 eşiğini (`full`
+≥ %5) aştıktan yaklaşık 1 sn sonra, 3. saniyede A sıkıştırılıp donduruldu ve test
+sonuna kadar donuk kaldı. Örnekler gerçek zamanla, yaklaşık 1 sn arayla alındı.
+
+Şekilde odaktaki B'nin belleği de azalıyor (300 → 82 MB). Bunu zperfd yapmadı: B
+dondurulmadı ve servis ona `memory.reclaim` yazmadı. Baskı bu düzeyde olunca
+çekirdeğin kendi sistem geneli geri kazanımı her uygulamanın soğuk sayfalarını,
+odaktakininkini de, takasa iter. zperfd'nin farkı, baskının yükünü arka plandaki
+uygulamaya yönlendirmesidir: A donduruldu ve daha çok sıkıştırıldı, B çalışmaya
+devam etti.
+
+Bu testin ilk denemeleri, test düzeneğindeki iki hata yüzünden yanlış sonuç verdi:
+örnekleyici baskı altında çok seyrek örnek aldı ve masaüstündeki gerçek odak ajanı
+teste karıştı (B-M21). Düzeltilmiş betikle sonuç yukarıdaki gibidir.
 
 Bu test, politikanın **mekanizmasının** doğru çalıştığını gösterir. Politikanın
 kullanıcıya **etkisini** 7.3–7.5'teki ölçümler sınar.
@@ -161,9 +178,16 @@ toplam takılmasının B'ninkinden en az %30 düşük olması olarak sınandı.
 | Her ikisi | OOM | 0 | 0 | 0 | 0 |
 | Her ikisi | zperfd RSS | — | — | 1,7–1,9 MB | 1,7–1,8 MB |
 
-[Şekil 4: `rapor/tur1/m1_stall.png`, ağır baskıda toplam takılma. Çubuk ortalamayı,
-noktalar tek tek çalıştırmaları gösterir.]
-[Şekil 5: `rapor/tur2/m1_stall.png`, orta baskıda toplam takılma.]
+![Şekil 4](sekil/sekil4_agir_baski.png)
+
+**Şekil 4.** Ağır baskıda (1800 MB) senaryo başına ön plandaki toplam takılma (sn).
+Çubuk ortalamayı, noktalar tek tek çalıştırmaları gösterir. C ve D'nin altı
+çalıştırmasının hepsi, B'nin üç çalıştırmasının hepsinden düşük.
+
+![Şekil 5](sekil/sekil5_orta_baski.png)
+
+**Şekil 5.** Orta baskıda (1400 MB) aynı ölçüt. Senaryolar arasındaki fark
+çalıştırmalar arasındaki dağılımdan küçük; zperfd'nin ölçülebilir bir faydası yok.
 
 **Ağır baskı (1800 MB).** zperfd toplam takılmayı yaklaşık yarıya indirdi: C'de %49,
 D'de %45 azalma. En uzun takılma da yaklaşık yarıya indi; yük iki kat hızlı

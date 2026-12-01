@@ -69,13 +69,24 @@ c.close()"; }
 
 PIDS=()
 POLICY_INSTALLED=0
+# Masaustundeki gercek odak ajani (zperf-agent) testin zperfd'sine yeniden
+# baglanip kendi son odagini (or. terminal) bildirir; o zaman odaktaki B kurban
+# olur (B-M21). Ajan test suresince duraklatilir (SIGSTOP), sonra surdurulur.
+# Sarmalayici "exec python3 .../agent/main.py" yaptigi icin ad bu kaliba uyar.
+AGENTS=$(pgrep -f 'python3[^ ]* [^ ]*agent/main\.py' | tr '\n' ' ')
 cleanup() {
+  [ -n "${AGENTS// /}" ] && kill -CONT $AGENTS 2>/dev/null
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done
   if [ -n "${ZP:-}" ] && kill -0 "$ZP" 2>/dev/null; then kill -INT "$ZP"; wait "$ZP"; fi
   [ "$POLICY_INSTALLED" = 1 ] && rm -f "$POLICY_DST"
   [ -n "$USER_NAME" ] && chown -R "$USER_NAME:" "$OUT" 2>/dev/null
 }
 trap cleanup EXIT
+
+if [ -n "${AGENTS// /}" ]; then
+  kill -STOP $AGENTS
+  echo "  [NOT]   zperf-agent test suresince duraklatildi (pid $AGENTS); sonunda surdurulur"
+fi
 
 echo "##### zperfd baslatiliyor #####"
 "$BIN" --debug > "$LOG" 2>&1 &
@@ -160,25 +171,48 @@ systemd-run --scope --quiet --unit="zperf-stress-$$" \
   > "$OUT/stress.log" 2>&1 &
 SP=$!
 
+# Ornekleyici baski altinda surec acmaz (B-M15, run.sh ile ayni yontem): yalniz
+# bash yerlesikleri. Eskiden her ornekte ~10 kez awk/cat/$(...) aciliyordu; agir
+# baskida bir ornek saniyeler surup 40 sn'lik testte 2 ornek alinabiliyordu ve
+# "t" sutunu gercek zamani degil ornek sayisini gosteriyordu. Artik t, baskinin
+# basindan beri gecen GERCEK suredir (sn) ve uyku bos bir FIFO'dan read -t ile.
+CGA=$(cgdir appa); CGB=$(cgdir appb)
+tick_fifo="$OUT/.tick"
+mkfifo "$tick_fifo" && exec {tick}<>"$tick_fifo" && rm -f "$tick_fifo"
 echo "t,some_avg10,full_avg10,swap_used_mb,appa_mb,appb_mb,appa_frozen,appb_frozen" > "$OUT/timeline.csv"
-everA=0; everB=0; maxsome=0; t=0
+everA=0; everB=0; maxsome=0; max100=0
+t0="${EPOCHREALTIME/[.,]/}"
 while kill -0 "$SP" 2>/dev/null; do
-  some=$(awk '/^some/{split($2,a,"=");print a[2]}' /proc/pressure/memory)
-  full=$(awk '/^full/{split($2,a,"=");print a[2]}' /proc/pressure/memory)
-  swap=$(awk '/SwapTotal/{t=$2}/SwapFree/{f=$2}END{print int((t-f)/1024)}' /proc/meminfo)
-  ma=$(( $(cat "$(cgdir appa)/memory.current" 2>/dev/null || echo 0) / 1048576 ))
-  mb=$(( $(cat "$(cgdir appb)/memory.current" 2>/dev/null || echo 0) / 1048576 ))
-  fa=$(cat "$(cgdir appa)/cgroup.freeze" 2>/dev/null || echo 0)
-  fb=$(cat "$(cgdir appb)/cgroup.freeze" 2>/dev/null || echo 0)
+  now="${EPOCHREALTIME/[.,]/}"; el=$(( (now - t0) / 1000 ))      # ms
+  printf -v t '%d.%03d' $((el / 1000)) $((el % 1000))
+  some=0; full=0
+  while read -r kind avg _; do
+    case "$kind" in some) some="${avg#avg10=}" ;; full) full="${avg#avg10=}" ;; esac
+  done < /proc/pressure/memory
+  st=0; sf=0
+  while read -r k v _; do
+    case "$k" in SwapTotal:) st=$v ;; SwapFree:) sf=$v ;; esac
+  done < /proc/meminfo
+  swap=$(( (st - sf) / 1024 ))
+  ca=0; cb=0; fa=0; fb=0
+  { read -r ca < "$CGA/memory.current"; } 2>/dev/null
+  { read -r cb < "$CGB/memory.current"; } 2>/dev/null
+  { read -r fa < "$CGA/cgroup.freeze"; } 2>/dev/null
+  { read -r fb < "$CGB/cgroup.freeze"; } 2>/dev/null
+  ma=$(( ${ca:-0} / 1048576 )); mb=$(( ${cb:-0} / 1048576 ))
   [ "$fa" = 1 ] && everA=1
   [ "$fb" = 1 ] && everB=1
-  maxsome=$(awk -v a="$maxsome" -v b="$some" 'BEGIN{print (b>a)?b:a}')
+  s100=$(( 10#${some/./} ))                                      # "12.34" -> 1234
+  [ "$s100" -gt "$max100" ] && { max100=$s100; maxsome=$some; }
   echo "$t,$some,$full,$swap,$ma,$mb,$fa,$fb" >> "$OUT/timeline.csv"
-  printf "  t=%3ss some=%6s full=%6s swap=%5sMB A=%4sMB%s B=%4sMB%s\n" \
-    "$t" "$some" "$full" "$swap" "$ma" "$([ "$fa" = 1 ] && echo '(DONDU)' || echo '       ')" \
-    "$mb" "$([ "$fb" = 1 ] && echo '(DONDU)')"
-  sleep 1; t=$((t+1))
+  da="       "; db=""
+  [ "$fa" = 1 ] && da="(DONDU)"
+  [ "$fb" = 1 ] && db="(DONDU)"
+  printf "  t=%7ss some=%6s full=%6s swap=%5sMB A=%4sMB%s B=%4sMB%s
+"     "$t" "$some" "$full" "$swap" "$ma" "$da" "$mb" "$db"
+  read -t 1 -u "$tick" _ || true
 done
+exec {tick}<&-
 wait "$SP"
 sleep 2
 
@@ -192,7 +226,13 @@ echo "  A bellegi: $((memA0/1048576)) MB -> $((memA1/1048576)) MB (reclaim)"
                  || bad "hic BASKI OLAYI yok (baski yetersiz? HIGH'i dusurun / STRESS_MEM'i artirin)"
 [ "$everB" = 0 ] && ok "odaktaki B hic dondurulmadi" || bad "odaktaki B donduruldu!"
 if [ "$t2" -gt 0 ]; then
-  [ "$everA" = 1 ] && ok "kademe 2'de en eski uygulama (A) donduruldu" || bad "kademe 2'ye cikildi ama A donmadi"
+  # Ornekleyici dondurma anini kacirabilir (agir baskida ornekler seyrek);
+  # servisin yayinladigi 'frozen' olayi da A'nin dondugunu kanitlar.
+  if [ "$everA" = 1 ] || grep -q '"event":"frozen","name":"appa"' "$OUT/events.log"; then
+    ok "kademe 2'de arka plandaki A donduruldu"
+  else
+    bad "kademe 2'ye cikildi ama A donmadi"
+  fi
   grep -q '"event":"frozen","name":"appa"' "$OUT/events.log" \
     && ok "'frozen' olayi istemcilere yayinlandi" || bad "'frozen' olayi gelmedi"
 else

@@ -48,7 +48,7 @@ README'deki beş kontrol komutunu çalıştırın.
 
 ## 4. Ajanın otomatik başlaması
 - [ ] Oturumu kapatıp açın.
-- [ ] `pgrep -af zperf-agent` bir süreç gösteriyor.
+- [ ] `pgrep -af agent/main.py` bir süreç gösteriyor (ajan `python3 .../agent/main.py` olarak çalışır; `pgrep zperf-agent` onu bulmaz).
 - [ ] Mousepad'i açın ve pencereye tıklayın. `journalctl -u zperfd -n 20` çıktısında `Yonetime alindi: mousepad` satırı var.
 - [ ] Panel menüsünü açıp kapatın. Günlükte `wrapper` adlı bir uygulama **görünmüyor** (B-M19).
 - [ ] `ls /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/` çıktısında `app-mousepad` var.
@@ -75,6 +75,7 @@ README'deki beş kontrol komutunu çalıştırın.
 ### 6.2 Otomatik uçtan uca test
 - [ ] `make && sudo tests/load/pressure-e2e.sh` çalıştırın.
 - [ ] **Beklenen sorun:** Betik, kurulu servis çalışırken `zperfd zaten calisiyor; once durdurun.` deyip çıkar. README bunu söylemiyor. Gördüyseniz not edin; sonra `sudo systemctl stop zperfd` ile durdurup yeniden deneyin.
+- [ ] Çıktının başında `zperf-agent test suresince duraklatildi` notu var (ajan çalışıyorsa).
 - [ ] Sonunda `SONUC: GECTI` yazıyor.
 - [ ] `sudo systemctl start zperfd` ile servisi yeniden başlatın.
 
