@@ -69,13 +69,24 @@ c.close()"; }
 
 PIDS=()
 POLICY_INSTALLED=0
+# Masaustundeki gercek odak ajani (zperf-agent) testin zperfd'sine yeniden
+# baglanip kendi son odagini (or. terminal) bildirir; o zaman odaktaki B kurban
+# olur (B-M21). Ajan test suresince duraklatilir (SIGSTOP), sonra surdurulur.
+# Sarmalayici "exec python3 .../agent/main.py" yaptigi icin ad bu kaliba uyar.
+AGENTS=$(pgrep -f 'python3[^ ]* [^ ]*agent/main\.py' | tr '\n' ' ')
 cleanup() {
+  [ -n "${AGENTS// /}" ] && kill -CONT $AGENTS 2>/dev/null
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null; done
   if [ -n "${ZP:-}" ] && kill -0 "$ZP" 2>/dev/null; then kill -INT "$ZP"; wait "$ZP"; fi
   [ "$POLICY_INSTALLED" = 1 ] && rm -f "$POLICY_DST"
   [ -n "$USER_NAME" ] && chown -R "$USER_NAME:" "$OUT" 2>/dev/null
 }
 trap cleanup EXIT
+
+if [ -n "${AGENTS// /}" ]; then
+  kill -STOP $AGENTS
+  echo "  [NOT]   zperf-agent test suresince duraklatildi (pid $AGENTS); sonunda surdurulur"
+fi
 
 echo "##### zperfd baslatiliyor #####"
 "$BIN" --debug > "$LOG" 2>&1 &
