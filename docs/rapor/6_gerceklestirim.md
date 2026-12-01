@@ -1,0 +1,73 @@
+# 6. Gerçekleştirim
+
+> **Taslak.** Kaynaklar: [bulgular.md](../bulgular.md), `src/zperfd/policy.c`,
+> `cgroup.c`, [CHECKLIST.md](../../CHECKLIST.md). B-M11 bölümü Üye 1'den yazılacak.
+
+## 6.1 Baskının sınıflandırılması
+
+Servis, `/proc/pressure/memory` dosyasına düşük eşikli bir PSI tetikleyicisi yazıp
+`epoll` ile bekler. Baskı tetikleyiciyi aşınca uyanır, `avg10` değerlerini okur ve
+profildeki eşiklere göre kademe belirler (0: normal, 1: proaktif sıkıştırma, 2:
+dondur ve sıkıştır).
+
+**Karşılaşılan problem (B-M04).** PSI tetikleyici eşiği, pencere süresinin en fazla
+~%10'u olabilir; daha yükseği `EINVAL` verir. Bu yüzden "avg10 ≥ %25" gibi yüksek bir
+kademe **doğrudan bir tetikleyici olarak ifade edilemez.** Çözüm: düşük eşikli bir
+"uyandırma" tetikleyicisi kurulur; servis uyanınca `avg10` okunup kademe hesaplanır.
+
+## 6.2 Politika motoru
+
+- **Kademe 1:** Odakta olmayan uygulamaların cgroup'larına küçük adımlarla
+  `memory.reclaim` yazılır; çekirdek LRU listelerinden soğuk sayfaları seçip zram'e
+  taşır. senpai'nin sunucularda uyguladığı yaklaşımın masaüstü uyarlamasıdır.
+- **Kademe 2:** En uygun kurban seçilir; **önce canlıyken sıkıştırılır, sonra
+  dondurulur.** Odaktaki uygulama, "asla dondurma" işaretliler ve ses çalanlar atlanır.
+- **Çözme:** Kullanıcı bir uygulamaya döndüğünde (odak bildirimi) uygulama hemen
+  çözülür. Uzun süre donuk kalan uygulama, profildeki süre dolunca ve baskı kademe
+  2'nin altına inince periyodik olarak kısa süreliğine çözülür.
+
+**Kurban seçimi (B-M07).** `pick_victim` skoru bellek ağırlıklıdır: en çok bellek
+tüketen, odakta olmayan, donmamış uygulama seçilir; bellek eşit/sıfırsa saf LRU'ya
+düşer. Öneri "en uzun süredir odaksız **ve** en çok bellek kullanan" diyordu; bu
+bilinçli bir sapmadır [gerekçe Üye 1'den].
+
+## 6.3 cgroup yönetimi ve karşılaşılan problemler
+
+**Erken gruplama gerekli (B-M05).** cgroup v2'de bir süreç taşındığında, önceden
+ayırdığı sayfalar yeni cgroup'a yüklenmez; `memory.current` 0 görünür ve reclaim işe
+yaramaz. Bu yüzden uygulama, belleğini ayırmadan **önce** (ilk odakta) cgroup'una
+konur. Dondurma her koşulda çalışır; etkilenen yalnızca reclaim'in kapsamıdır.
+
+**Servisin kendini dondurması (B-M01).** zperfd, odaktaki uygulamanın bir alt süreci
+olarak başlatıldığında (ör. o uygulamanın terminalinden), o uygulamanın süreç ağacını
+taşırken kendini de taşıyıp cgroup donunca kendini donduruyor ve tüm olay döngüsü
+kilitleniyordu. Düzeltme: `cgroup_app_move_tree` artık `getpid()`'i hiçbir uygulama
+cgroup'una taşımaz.
+
+**Donmuş cgroup'a reclaim (B-M02).** Donmuş bir cgroup'a senkron `memory.reclaim`
+yazmak tek thread'li olay döngüsünü bloke edebilir. Bu yüzden kademe 2'de sıra
+**önce (canlıyken) sıkıştır, sonra dondur** biçimindedir; donmuş cgroup'a reclaim
+yazılmaz.
+
+**Oturum ve kimlik (B-M11).** [Üye 1 tarafından yazılacak — PR #1; cgroup yolunun
+oturum/kimlik taşıması; kök düzey `zperf.slice` yerine `user-<uid>.slice/zperf`.]
+
+## 6.4 Profiller
+
+Profiller; kademe eşiklerinin, reclaim adım boyutlarının, en uzun donukluk süresinin
+ve (Akıllı Tahta'da) daha agresif koruma değerlerinin birer birleşimidir. Gömülü
+varsayılanlar `src/zperfd/profile.c` içinde; kuruluysa `/etc/zperf/profiles/<slug>.conf`
+ile geçersiz kılınır. Çalışma zamanında `profile` IPC komutuyla değiştirilir.
+
+## 6.5 Güvenlik ve sağlamlık
+
+- **Kendini dondurmama** (B-M01) ve test ortamını koruma: `ZPERF_PROTECT` ortam
+  değişkenindeki adlar hiçbir zaman dondurulmaz (B-M10).
+- **PID sahipliği:** `focus` komutu yalnızca istemcinin kendi süreçleri için kabul
+  edilir; başkasının sürecini dondurtma engellenir.
+- **Temiz kapanış:** Çıkışta tüm donmuş uygulamalar çözülür ve eski oturum
+  cgroup'larına geri konur. `SIGKILL`/çökme için systemd `ExecStopPost` ile
+  `--cleanup` çalıştırır (I-01, B-M18).
+- **Açılışta temizlik:** Önceki çökmeden kalan donmuş cgroup'lar açılışta çözülür (I-02).
+- **Kendini koruma:** `mlockall`, nice −10 ve `oom_score_adj` −900 ile servis baskı
+  altında mümkün olduğunca ayakta kalır (earlyoom/nohang ile aynı yöntem).

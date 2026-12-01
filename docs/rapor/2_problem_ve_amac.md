@@ -1,0 +1,57 @@
+# 2. Problem ve Amaç
+
+> **Taslak.** Köşeli parantezli `[...]` yerler doldurulacak. Kaynaklar: Aşama 1
+> önerisi §2, ön inceleme çıktıları, [README](../../README.md).
+
+## 2.1 Problem
+
+Okullardaki etkileşimli tahtalar ve kamu kurumlarındaki eski bilgisayarlar gibi
+düşük RAM'li cihazlarda, aynı anda birden fazla uygulama ve çok sayıda tarayıcı
+sekmesi açıldığında fiziksel bellek dolar. Çekirdek bu durumda sayfaları yavaş
+diske taşır; sistem çökmez, ama sürekli sayfa taşımakla meşgul olduğu için
+(*thrashing*) dakikalarca tepkisiz kalır. Çekirdeğin bellek yetersizliği
+işleyicisi (OOM killer) genellikle çok geç devreye girer ve hangi uygulamayı
+kapatacağını kullanıcıya sormaz.
+
+Teknik bilgisi olmayan öğretmen, öğrenci ve memurların bugün yaptığı tek şey
+cihazı güç düğmesinden kapatıp açmaktır; kaydedilmemiş iş kaybolur.
+
+**Ön inceleme bulguları (Pardus 25.2 üzerinde doğrulandı):**
+- Varsayılan kurulumda **zram kapalıdır**; sistem diskteki takas bölümünü kullanır
+  (`vm.swappiness=60`). Yani bellek dolduğunda doğrudan yavaş diske takas yapılır.
+- Sistem yöneticileri `zram-tools` gibi bir paketi elle kurabilir, ancak bu
+  paketler yalnızca açılışta sabit boyutlu bir zram takası oluşturur; **hangi
+  uygulamanın belleğinin ne zaman sıkıştırılacağına karar vermezler.**
+- XFCE oturumunda tüm uygulamalar oturumun tek cgroup'unda çalışır; bu yüzden
+  tek bir uygulamayı ayrı yönetmek için önce onu kendi cgroup'una ayırmak gerekir.
+
+## 2.2 Hedef kullanıcılar
+
+Okullardaki ve kamu kurumlarındaki eski, düşük RAM'li Pardus cihazları ve bu
+cihazları kullanan, teknik müdahale yapamayan son kullanıcılar (öğretmen, öğrenci,
+memur). Birincil hedef ortam **Pardus 25 XFCE**'dir.
+
+## 2.3 Kullanım senaryosu
+
+Bir öğretmen derste tahtada tarayıcıdan bir eğitim videosu oynatıyor. Arka planda
+bir PDF ders kitabı, LibreOffice'te bir sınav belgesi ve tarayıcıda 12 sekme açık.
+Bellek dolunca video takılmaya başlıyor, dokunmatik ekran tepki vermiyor ve
+öğretmen tahtayı yeniden başlatmak zorunda kalıyor; sınav belgesi kayboluyor.
+
+**Z-Performans ile:** PSI, bellek baskısının yükseldiğini birkaç yüz milisaniye
+içinde fark eder. Önce odakta olmayan uygulamaların soğuk sayfalarını zram'e iter;
+baskı sürerse en uzun süredir kullanılmayan uygulamayı (ör. LibreOffice) dondurup
+belleğini sıkıştırır. Video akmaya devam eder. Öğretmen LibreOffice'e geçtiğinde
+uygulama çözülür ve belge kaybolmaz.
+
+## 2.4 Amaç
+
+Projenin amacı, düşük RAM'li Pardus cihazlarında bellek dolduğunda yaşanan
+kilitlenmeleri azaltan, **hiçbir uygulamayı kapatmayan** bir sistem servisi
+geliştirmektir. Servis, Linux çekirdeğinin üç mekanizmasını (zram, PSI, cgroup v2)
+tek bir politika altında birleştirir: baskı altında, kullanıcının o an kullanmadığı
+uygulamaların belleğini sıkıştırır ve gerekirse bu uygulamaları dondurur; kullanıcı
+uygulamaya döndüğünde onu çözer.
+
+Proje, İşletim Sistemleri dersinin sanal bellek, sayfalama, takas, sayfa değiştirme
+politikaları ve süreç yönetimi konularının doğrudan bir uygulamasıdır.

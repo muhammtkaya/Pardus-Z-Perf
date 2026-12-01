@@ -1,0 +1,51 @@
+# 9. Sonuç ve Kısıtlar
+
+> **Taslak.** Kaynaklar: [README](../../README.md) "Bilinen kısıtlar",
+> [bulgular.md](../bulgular.md) §2, [olcum_plani.md](../olcum_plani.md) §12,
+> Bölüm 7.
+
+## 9.1 Projenin mevcut durumu
+
+Z-Performans'ın temel işlevleri çalışır durumdadır ve Pardus 25.2 üzerinde uçtan uca
+test edilmiştir:
+
+- Servis, odak ajanı, GTK arayüzü, profiller ve polkit yetkilendirmesi hazır;
+  `.deb` paketi üretiliyor.
+- Birim testlerinin altısı da geçiyor (`make test`); uçtan uca test (`pressure-e2e.sh`)
+  geçiyor.
+- **Mekanizma doğru:** Uçtan uca testte odaktaki uygulama korundu, arka plandaki
+  uygulama kademe 2'de önce sıkıştırıldı (300 MB → 140 MB) sonra donduruldu, kapanışta
+  sistem temiz bırakıldı.
+- **Etki (ölçüm):** Ağır baskıda (1800 MB) zperfd, ön plandaki toplam takılmayı yalnız
+  zram'a göre yaklaşık yarıya indirdi (6 C/D çalıştırmasının hepsi 3 B çalıştırmasından
+  iyi). Orta baskıda (1400 MB) ölçülebilir fayda görülmedi. 35 geçerli çalıştırmanın
+  hiçbirinde OOM olmadı. Ayrıntı ve tartışma: Bölüm 7.
+
+## 9.2 Bilinen kısıtlar
+
+- **Masaüstü:** Yalnızca **XFCE / X11**. Odak libwnck ile alınır; Wayland ve GNOME
+  desteklenmez.
+- **PID vermeyen pencereler** yönetilmez (B-M09).
+- **Tarayıcılar** tek uygulama olarak yönetilir; sekme bazında yönetim yoktur.
+- **Ajandan önce açılan uygulamaların** o ana kadar ayırdığı bellek, cgroup v2'nin
+  bellek sahipliği kuralı yüzünden reclaim kapsamı dışında kalır (B-M05). Dondurma
+  yine çalışır.
+- **Ses algılama** (`pactl` ile ses çalan uygulamayı dondurmama) PipeWire ile henüz
+  doğrulanmadı [K6].
+- **Ayarlar kalıcı değil:** "Asla dondurma" işaretleri ve profil seçimi servisin
+  belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için
+  `ZPERF_PROTECT` kullanılır.
+- **Ani, sistem genelindeki kilitlenmeler:** Bu anlarda bellekte kilitli, yüksek
+  öncelikli servis bile çalışamıyor (B-M16/B-M17). Politika yalnızca kilitlenme
+  başlamadan önce davranabildiğinde etkili.
+
+## 9.3 Gelecekte yapılabilecek iyileştirmeler
+
+1. **Daha erken davranmak:** PSI'ya ek olarak `MemAvailable` eğilimiyle öngörü (I-03);
+   kilitlenme başlamadan önce müdahale.
+2. **zram boyutunu küçültmek** (RAM'in %50'si) ve sayfa önbelleğine etkisini ölçmek
+   (orta baskıda disk takasının zram'dan iyi çıkması bu etkiye işaret ediyor).
+3. **Gerçek eski donanımda** (HDD, 2–4 GB RAM) ve her yapılandırma için en az 10
+   tekrarla ölçüm.
+4. **Wayland/GNOME desteği**, kademe 3 (kullanıcıya sorarak kapatma), zram writeback.
+5. 2027 TEKNOFEST Pardus yarışmasına aday olarak geliştirmeyi sürdürmek.
