@@ -24,7 +24,21 @@ kademe **doğrudan bir tetikleyici olarak ifade edilemez.** Çözüm: düşük e
   dondurulur.** Odaktaki uygulama, "asla dondurma" işaretliler ve ses çalanlar atlanır.
 - **Çözme:** Kullanıcı bir uygulamaya döndüğünde (odak bildirimi) uygulama hemen
   çözülür. Uzun süre donuk kalan uygulama, profildeki süre dolunca ve baskı kademe
-  2'nin altına inince periyodik olarak kısa süreliğine çözülür.
+  2'nin altına inince periyodik olarak çözülür. Arayüzdeki "Çöz" düğmesiyle elle
+  çözülen uygulama 60 sn boyunca yeniden kurban seçilmez.
+
+**Periyodik çözmenin ertelenmesi (B-M16).** İlk sürümde periyodik çözme baskıdan
+bağımsızdı. Ölçümlerde ağır baskı altında servis dakikalarca çalışamadı; uyandığında
+süresi çoktan dolmuş tüm donmuş uygulamaları birden çözüyor, bu da sistemi yeniden
+kilitliyordu. Düzeltme: kademe 2 sürerken periyodik çözme yapılmaz, baskı düşünce
+yapılır (`policy_maintenance`). Bu düzeltme toplu çözmeyi önledi, ama orta baskıdaki
+ölçüm sonucunu iyileştirmedi (Bölüm 7.5).
+
+**Elle çözme koruması (B-M20).** Elle senaryo testinde (K8), "Çöz" düğmesiyle
+çözülen uygulama baskı sürdüğü için 0,1–1 sn içinde yeniden donduruluyordu; düğme
+işe yaramaz görünüyordu. Düzeltme: elle çözülen uygulamaya 60 sn'lik bir koruma
+süresi verilir (`grace_until_ms`); bu sürede `pick_victim` onu atlar. Pardus'ta
+doğrulandı.
 
 **Kurban seçimi (B-M07).** `pick_victim`, adaylar arasında **o an en çok bellek
 kullananı** seçer; bellek (`memory.current`) her çağrıda yeniden okunur. Aday
@@ -52,6 +66,20 @@ yazmak tek thread'li olay döngüsünü bloke edebilir. Bu yüzden kademe 2'de s
 **önce (canlıyken) sıkıştır, sonra dondur** biçimindedir; donmuş cgroup'a reclaim
 yazılmaz.
 
+**Yeniden açılan uygulama ve panel (B-M19).** Pencere yöneticisi testinde (K5)
+donmuş görünen bir uygulamaya hâlâ yazılabildiği görüldü. İki neden vardı:
+- Uygulama kapatılıp yeniden açılınca servis yalnızca kayıtlı PID'i güncelliyordu.
+  Yeni süreç eski yerinde kalıyor, uygulamanın grubu boş kalıyordu; grubu dondurmak
+  hiçbir şeyi durdurmuyordu.
+- Panel menüsüne tıklamak, panel eklenti süreci (`wrapper-2.0`) bir uygulama gibi
+  yönetime alınıyordu. Menüden açılan uygulamalar da onun grubunu miras alıyordu;
+  panel grubu donunca bu uygulamalar da donuyordu.
+
+Düzeltme iki taraflıdır. Servis, aynı adla yeni bir PID gelince yeni süreç ağacını
+da uygulamanın grubuna taşır. Ajan ise görev çubuğunda görünmeyen pencereleri ve
+masaüstü, panel, menü ve açılış ekranı tipindeki pencereleri bildirmez (`focus.py`).
+Pardus'ta doğrulandı.
+
 **Oturum ve kimlik (B-M11).** [Üye 1 tarafından yazılacak — PR #1; cgroup yolunun
 oturum/kimlik taşıması; kök düzey `zperf.slice` yerine `user-<uid>.slice/zperf`.]
 
@@ -73,4 +101,6 @@ ile geçersiz kılınır. Çalışma zamanında `profile` IPC komutuyla değişt
   `--cleanup` çalıştırır (I-01, B-M18).
 - **Açılışta temizlik:** Önceki çökmeden kalan donmuş cgroup'lar açılışta çözülür (I-02).
 - **Kendini koruma:** `mlockall`, nice −10 ve `oom_score_adj` −900 ile servis baskı
-  altında mümkün olduğunca ayakta kalır (earlyoom/nohang ile aynı yöntem).
+  altında mümkün olduğunca ayakta kalır (earlyoom/nohang ile aynı yöntem). Ölçümde
+  bu önlemler yetmedi: sistem genelindeki kilitlenmelerde servis yine dakikalarca
+  çalışamadı (B-M17, Bölüm 7.5).

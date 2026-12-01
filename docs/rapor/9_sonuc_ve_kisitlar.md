@@ -11,8 +11,8 @@ test edilmiştir:
 
 - Servis, odak ajanı, GTK arayüzü, profiller ve polkit yetkilendirmesi hazır;
   `.deb` paketi üretiliyor.
-- Birim testlerinin altısı da geçiyor (`make test`); uçtan uca test (`pressure-e2e.sh`)
-  geçiyor.
+- Birim testlerinin altısı da geçiyor (`sudo tests/run-unit-tests.sh`); uçtan uca
+  test (`pressure-e2e.sh`) geçiyor.
 - **Mekanizma doğru:** Uçtan uca testte odaktaki uygulama korundu, arka plandaki
   uygulama kademe 2'de önce sıkıştırıldı (300 MB → 140 MB) sonra donduruldu, kapanışta
   sistem temiz bırakıldı.
@@ -36,7 +36,7 @@ test edilmiştir:
   belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için
   `ZPERF_PROTECT` kullanılır.
 - **Ani, sistem genelindeki kilitlenmeler:** Bu anlarda bellekte kilitli, yüksek
-  öncelikli servis bile çalışamıyor (B-M16/B-M17). Politika yalnızca kilitlenme
+  öncelikli servis bile çalışamıyor (B-M17). Politika yalnızca kilitlenme
   başlamadan önce davranabildiğinde etkili.
 
 ## 9.3 Gelecekte yapılabilecek iyileştirmeler

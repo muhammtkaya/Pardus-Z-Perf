@@ -44,7 +44,7 @@ arama gecikmesini taklit etmez (7.6).
 | Elle: arayüz ve ajan (K7) | Arayüzün açılması, odak izleme, "asla dondurma", profil, yönetim anahtarı, "Çöz" düğmesi, bildirimler | **Geçti** (29.11). Ayar komutlarının hiçbiri polkit tarafından reddedilmedi. Bu test sırasında iki hata bulundu ve düzeltildi (B-M19, B-M20). |
 | Elle: pencere yöneticisi (K5) | Bir uygulama donukken pencere taşıma, simge durumu, Alt+Tab, çalışma alanı | **Geçti** (29.11). Masaüstü akıcı kaldı; donuk uygulamaya yazılamadı, tuşlar çözülünce işlendi. İlk denemede B-M19 bulundu. |
 
-Birim testlerinin altısı da Pardus 25.2'de geçti (`make test`). Bunlardan ikisi
+Birim testlerinin altısı da Pardus 25.2'de geçti (`sudo tests/run-unit-tests.sh`). Bunlardan ikisi
 gerçek cgroup arayüzünü kullandığı için root gerektirir.
 
 **Uçtan uca test.** `pressure-e2e.sh`, servisi gerçek çekirdek arayüzleriyle çalıştırır:
