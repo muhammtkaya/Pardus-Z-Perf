@@ -33,7 +33,7 @@ uygular:
 
 ## 4.3 Olay döngüsü ve eşzamanlılık
 
-Servis tek thread'li, olay güdümlü bir `epoll` döngüsüdür; üç kaynağı birlikte bekler:
+Servis tek thread'li, olay güdümlü bir `epoll` döngüsüdür; dört tür kaynağı birlikte bekler:
 - **PSI tetikleyicisi:** baskı başlayınca uyandırır → `avg10` okunur, kademe hesaplanır.
 - **`signalfd`:** `SIGINT`/`SIGTERM` ile temiz kapanış.
 - **`timerfd`:** periyodik durum (her 5 sn) ve bakım işleri (periyodik çözme).
