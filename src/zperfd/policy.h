@@ -52,10 +52,6 @@ const char *policy_focused(void);
  * (ev = "frozen"|"thawed"). main.c bunu IPC yayinina baglar; testlerde NULL. */
 void policy_set_event_cb(void (*fn)(const char *ev, const char *name));
 
-/* Ses calma sorgusu geri cagrimi: kurban secerken ses calan uygulamayi
- * atlamak icin kullanilir. NULL ise atlama yapilmaz (saf kurban secimi). */
-void policy_set_audio_cb(int (*fn)(pid_t pid));
-
 /* Asla dondurulmayacak uygulama adlari (bosluk/virgulle ayrilmis liste; genelde
  * ZPERF_PROTECT ortam degiskeninden). Testi suruk uygulamanin (VSCode/terminal)
  * dondurulmasini onlemek icin kullanilir. NULL/"" = koruma yok. */

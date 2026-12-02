@@ -49,7 +49,7 @@ stat -fc %T /sys/fs/cgroup          # cgroup2fs
 |---|---|
 | Derleme | `build-essential` (gcc, make) |
 | Çalışma (paketin bağımlılıkları) | `python3`, `python3-gi`, `python3-gi-cairo`, `gir1.2-gtk-3.0`, `gir1.2-wnck-3.0`, `polkitd`, `kmod`, `util-linux` |
-| Önerilen | `gir1.2-notify-0.7` (masaüstü bildirimleri), `pipewire-bin` veya `pulseaudio-utils` (ses çalan uygulamayı dondurmama) |
+| Önerilen | `gir1.2-notify-0.7` (masaüstü bildirimleri) |
 | Testler ve ölçüm | `stress-ng`, `python3-matplotlib` |
 | Paket üretimi | `debhelper` |
 
@@ -169,7 +169,7 @@ Environment=ZPERF_PROTECT=xfce4-terminal
 **Nasıl çalışır:**
 1. **Gruplama:** Ajan, odaktaki pencereyi servise bildirir. Servis her uygulamayı ilk odakta kendi cgroup'una alır (`user-<uid>.slice/zperf/app-<ad>`). Uygulama kapatılıp yeniden açılırsa yeni süreç de aynı gruba alınır. Panel, masaüstü ve açılır menü pencereleri uygulama sayılmaz.
 2. **Kademe 1:** Bellek baskısı (PSI) yükselince odakta olmayan uygulamaların soğuk sayfaları zram'e sıkıştırılır.
-3. **Kademe 2:** Baskı sürerse odakta olmayan bir uygulama önce sıkıştırılır, sonra dondurulur. Odaktaki uygulamaya, "asla dondurma" olarak işaretlenenlere ve ses çalanlara dokunulmaz.
+3. **Kademe 2:** Baskı sürerse odakta olmayan bir uygulama önce sıkıştırılır, sonra dondurulur. Odaktaki uygulamaya ve "asla dondurma" olarak işaretlenenlere dokunulmaz.
 4. **Geri dönüş:** Donmuş uygulamaya tıkladığınızda veya Alt+Tab ile geçtiğinizde hemen çözülür; Pardus'ta ölçülen çözme süresi 0–4 ms. Uzun süre donuk kalan uygulama, profildeki süre dolunca ve baskı kademe 2'nin altına inince periyodik olarak çözülür.
 5. **Elle çözme:** Arayüzdeki **Çöz** düğmesiyle çözülen uygulama 60 saniye boyunca yeniden dondurulmaz.
 
@@ -296,7 +296,6 @@ Servis durunca zram takası sökülür ve tüm uygulamalar çözülür.
 - **PID vermeyen pencereler:** libwnck'in PID bildirmediği pencereler yönetilmez (`docs/bulgular.md` B-M09).
 - **Tarayıcılar:** Tek uygulama olarak yönetilir; sekme bazında yönetim yoktur.
 - **Ajandan önce açılan uygulamalar:** Ajan başlamadan önce açılmış bir uygulamanın o ana kadar ayırdığı bellek, cgroup v2'nin bellek sahipliği kuralı yüzünden geri kazanımın kapsamı dışında kalır (B-M05). Dondurma yine çalışır.
-- **Ses algılama:** Ses çalan uygulamayı dondurmama özelliği (`pactl`) PipeWire ile henüz doğrulanmadı.
 - **Ayarlar kalıcı değil:** Arayüzden verilen "asla dondurma" işaretleri ve profil seçimi servisin belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için `ZPERF_PROTECT` kullanın (yukarıda).
 - **Terminal de yönetilir:** Ajan her odak değişikliğini bildirir; terminal de bir uygulama olarak yönetime alınır ve baskı altında dondurulabilir.
 - **Servis çökerse:** Servis `SIGKILL` ya da çökmeyle sonlanırsa systemd, `ExecStopPost` ile `zperfd --cleanup`'ı çalıştırır; donmuş uygulamalar aynı saniyede çözülür. Bunu denemek için `kill -9 $(systemctl show -p MainPID --value zperfd)` kullanın. `systemctl kill` bütün servis cgroup'unu öldürdüğü için temizlik sürecini de öldürür (B-M18); o durumda gruplar, servis 2 sn sonra yeniden başlayınca çözülür.
@@ -314,7 +313,10 @@ Projenin kodu **GPL-3.0-or-later** lisanslıdır.
 | polkit (`pkcheck`) | Ayar komutlarının yetkilendirilmesi | LGPL-2.0+ |
 | util-linux (`mkswap`, `swapon`) | zram takası | GPL-2.0+ |
 | stress-ng | Yalnızca testlerde yük | GPL-2.0+ |
-| kmod, pycairo, libnotify, matplotlib | Modül yükleme, çizim, bildirim, ölçüm grafikleri | Doğrulanacak |
+| kmod | Modül yükleme | LGPL-2.1+ (araçlar GPL-2.0+) |
+| pycairo | Arayüz çizimi | LGPL-2.1 / MPL-1.1 |
+| libnotify | Masaüstü bildirimi | LGPL-2.1+ |
+| matplotlib | Ölçüm grafikleri | Matplotlib lisansı (BSD uyumlu) |
 
 Tasarımda fikir kaynağı olarak yararlanılan ama kodu kullanılmayan projeler: Meta senpai/TMO, Android lmkd.
 

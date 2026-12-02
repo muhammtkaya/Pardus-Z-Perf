@@ -1,36 +1,30 @@
 # 8. Grup Çalışması
 
-> **Taslak.** Görev dağılımı, Aşama 1 önerisindeki iş bölümüne ve git geçmişine
-> dayanır. Her üye kendi satırındaki ayrıntıyı ve kişisel katkı cümlesini kendisi
-> yazmalıdır. Kaynaklar: git geçmişi (PR #1–#15), [CHECKLIST.md](../../CHECKLIST.md),
-> [asama2_plani.md](../asama2_plani.md).
-
 ## 8.1 Görev dağılımı
 
-Geliştirme görevleri, önerideki bölünmeye göre yürütülmüştür: Üye 1 çekirdek
-arayüzlerine erişen C servisini, Üye 2 kullanıcı tarafındaki Python bileşenlerini,
-IPC/paketlemeyi ve test–ölçüm düzeneğini üstlenmiştir.
+Geliştirme görevleri iki üye arasında bölünmüş, servisin cgroup ve politika tarafı
+ise birlikte geliştirilmiştir. **Furkan** kullanıcı tarafındaki Python bileşenlerini
+(odak ajanı ve denetim arayüzü) üstlenmiş; **Melih** C arka plan servisinin çekirdeğini
+(PSI, zram, Unix soket sunucusu, profiller), oturum/kimlik düzeltmesini ve polkit
+yetkilendirmesini, test–ölçüm düzeneğini ve `.deb` paketlemeyi üstlenmiştir.
 
 **Tablo 5 — Üye başına geliştirme ve test görevleri**
 
 | Alan | Üye | İlgili dosyalar |
 |---|---|---|
-| Servis iskeleti, olay döngüsü | Furkan | `src/zperfd/main.c`, `log.c`, `util.c` |
-| PSI izleme ve kademe sınıflandırma | Furkan | `src/zperfd/psi.c/.h` |
-| zram kurulumu/sökme | Furkan | `src/zperfd/zram.c/.h` |
-| cgroup taşıma, dondurma, `memory.reclaim` | Furkan | `src/zperfd/cgroup.c/.h` |
-| Politika motoru, kurban seçimi, profiller | Furkan | `src/zperfd/policy.c/.h`, `applist.c`, `profile.c`, `audio.c` |
-| Unix soket sunucusu (servis tarafı) | Furkan | `src/zperfd/ipc.c/.h` |
-| systemd birimi, `ExecStopPost` güvenlik ağı | Furkan | `systemd/zperfd.service` |
-| Etkileşim yoklayıcısı (M1 ölçeri) | Furkan | `tests/prober/interaction_prober.c` |
-| Servis birim ve hata durumu testleri | Furkan | `tests/unit/test_*.c`, `tests/run-unit-tests.sh` |
-| Odak ajanı (libwnck) | Melih | `src/agent/` (`focus.py`, `ipc.py`, `notify.py`, `main.py`) |
-| GTK 3 denetim arayüzü | Melih | `src/gui/` (`window.py`, `main.py`) |
-| IPC protokolü ve istemci | Melih | `docs/ipc-protocol.md`, `src/agent/zperf_agent/ipc.py` |
-| polkit eylemi ve yetkilendirme | Melih | `polkit/org.pardus.zperf.policy` |
-| `.deb` paketleme ve kurulum belgesi | Melih | `packaging/debian/*`, `README.md` |
-| Test düzeneği (VM, disk/CPU kısıtı, yük betiği) | Melih | `tests/load/workload.sh`, `pressure-e2e.sh` |
+| Odak ajanı (libwnck; yeniden bağlanma; bildirim) | Furkan | `src/agent/` (`focus.py`, `ipc.py`, `notify.py`, `main.py`) |
+| GTK 3 denetim arayüzü | Furkan | `src/gui/` (`window.py`, `main.py`) |
+| Politika motoru, kurban seçimi, cgroup taşıma/dondurma (ortak) | Furkan + Melih | `src/zperfd/policy.c/.h`, `cgroup.c/.h`, `applist.c` |
+| Servis iskeleti, olay döngüsü, profiller | Melih | `src/zperfd/main.c`, `log.c`, `util.c`, `profile.c` |
+| PSI izleme ve kademe sınıflandırma | Melih | `src/zperfd/psi.c/.h` |
+| zram kurulumu/sökme | Melih | `src/zperfd/zram.c/.h` |
+| Unix soket sunucusu (servis tarafı) ve IPC protokolü | Melih | `src/zperfd/ipc.c/.h`, `docs/ipc-protocol.md` |
+| Oturum/kimlik düzeltmesi (B-M11) ve polkit yetkilendirme | Melih | `src/zperfd/cgroup.c`, `polkit/org.pardus.zperf.policy` |
+| systemd birimi, `ExecStopPost` güvenlik ağı | Melih | `systemd/zperfd.service` |
+| Servis birim ve hata durumu testleri + M1 yoklayıcısı | Melih | `tests/unit/test_*.c`, `tests/run-unit-tests.sh`, `tests/prober/interaction_prober.c` |
+| Test düzeneği (VM, disk/CPU kısıtı, yük betiği, uçtan uca) | Melih | `tests/load/workload.sh`, `pressure-e2e.sh` |
 | Karşılaştırmalı ölçüm, analiz ve grafikler | Melih | `tests/measure/run.sh`, `tests/analysis/analyze.py`, `docs/olcum_plani.md` |
+| `.deb` paketleme ve kurulum belgesi | Melih | `packaging/debian/*`, `README.md` |
 
 Ortak hazırlananlar: proje önerisi, bu teknik rapor, demo senaryosu ve video.
 
@@ -52,9 +46,29 @@ Ortak hazırlananlar: proje önerisi, bu teknik rapor, demo senaryosu ve video.
 ## 8.3 Kişisel katkı özetleri
 
 > Her üye, projeye kendi bakışından bir paragraf yazar: üstlendiği bileşen, karşılaştığı
-> en önemli teknik zorluk ve nasıl çözdüğü.
+> en önemli teknik zorluk ve nasıl çözdüğü. (Aşağıdaki metinler taslaktır; her üye kendi
+> cümleleriyle gözden geçirmelidir.)
 
-- **Muhammed Furkan Kaya:** [doldurulacak — servis, çekirdek arayüzleri, politika;
-  en öğretici bulgu olarak B-M01/B-M05.]
-- **Melih Türker:** [doldurulacak — ajan/arayüz, IPC/polkit, ölçüm düzeneği ve analiz;
-  en öğretici bulgu olarak B-M11 ve ölçüm yöntemine dair dersler (B-M15).]
+**Muhammed Furkan Kaya.** Projede kullanıcı tarafındaki odak ajanını (`src/agent`)
+üstlendim: libwnck ile odaktaki pencereyi ve PID'ini izleyip servise bildiren,
+bağlantı koptuğunda birkaç saniyede bir yeniden bağlanıp son odağı tekrar gönderen ve
+servisten gelen dondurma/çözme olaylarını masaüstü bildirimine çeviren bileşen. Denetim
+arayüzünü (GTK 3) de geliştirdim; servisin C tarafındaki politika ve cgroup modüllerinde
+Melih'le birlikte çalıştım. En öğretici bulgu benim için **B-M19** oldu: donmuş görünen
+bir uygulamaya hâlâ yazılabiliyordu, çünkü panel menüsüne tıklanınca panel eklenti süreci
+(`wrapper-2.0`) bir uygulama gibi yönetime alınıyor, menüden açılan uygulamalar da onun
+donmuş grubunu miras alıyordu. Çözümü ajan tarafında, görev çubuğunda görünmeyen ve
+panel/masaüstü/menü tipindeki pencereleri bildirmeyecek biçimde `focus.py`'de filtreleyerek
+yaptık. Bu bulgu, cgroup v2'de bir sürecin ait olduğu grubun davranışı nasıl belirlediğini
+bana somut olarak gösterdi.
+
+**Melih Türker.** Projede C arka plan servisinin çekirdeğini (olay döngüsü, PSI, zram,
+IPC sunucusu, profiller), oturum/kimlik düzeltmesini (B-M11) ve test–ölçüm düzeneğini
+üstlendim: birim testleri, bellek baskısını masaüstünü kilitlemeden üreten uçtan uca test
+(`pressure-e2e.sh`), ölçüm sürücüsü (`run.sh`) ve analiz/grafik betikleri (`analyze.py`).
+zram'siz, yalnız-zram ve zperfd senaryolarını (A–D) aynı koşullarda karşılaştırıp
+sonuçları yorumladım. En öğretici ders benim için ölçüm yönteminin kendisi oldu
+(**B-M15**): ağır baskı altında p95 gibi yüzdelikler yanıltıcıydı, çünkü en çok takılan
+çalıştırma en az örneği üretiyordu; bu yüzden asıl ölçüt olarak toplam takılma süresini
+aldık. Ayrıca ölçüm toplayıcısının her saniye süreç açmasının (fork) ağır baskıda veriyi
+bozduğunu görüp toplayıcıyı yalnızca bash yerleşikleriyle çalışacak biçimde yeniden yazdım.

@@ -27,6 +27,32 @@ README'deki beş kontrol komutunu çalıştırın.
 
 - [ ] `git` kurulu mu? Değilse `git clone` adımı çalışmaz; README bunu söylemiyor. Not edin.
 
+## 1.1 Kurulumdan önce: taban durumun kaydı (rapor Bölüm 2.1 için)
+**zperf'i kurmadan önce** çalıştırın (kurulumdan sonra zperfd kendi zram'ini kurar ve
+sonuç bozulur). Tek komut:
+```sh
+grep VERSION_ID /etc/os-release; uname -r; echo "--- swaps"; cat /proc/swaps; \
+echo "--- zram modulu"; lsmod | grep -w zram || echo "yuklu degil"; \
+echo "--- swappiness"; cat /proc/sys/vm/swappiness; \
+echo "--- zram/oom paketleri"; dpkg -l | grep -iE "zram|earlyoom|nohang" || echo "yok"; \
+echo "--- systemd-oomd"; systemctl is-active systemd-oomd; echo "--- bellek"; free -m
+```
+Beklenen sonuç ve rapora etkisi:
+
+| Çıktı | Beklenen | Rapor 2.1'e etkisi | Tamam |
+|---|---|---|---|
+| `/proc/swaps` | yalnızca disk takası (zram yok) | "zram kapalı" doğrulanır | [ ] |
+| `lsmod \| grep zram` | `yuklu degil` | aynı sonucu destekler | [ ] |
+| `vm.swappiness` | `60` | "vm.swappiness=60" doğrulanır | [ ] |
+| `dpkg -l` (zram/oom) | `yok` | "zram-tools elle kurulabilir" doğru kalır | [ ] |
+
+- [ ] **Sonuç beklendiği gibi çıktıysa:** Bölüm 2.1'deki "(Pardus 25.2 üzerinde
+  doğrulandı)" ifadesini "temiz Pardus 25.2 kurulumunda (K4-1.1) /proc/swaps ve
+  /proc/sys/vm/swappiness üzerinden doğrulandı" diye netleştirin (dosyadaki gizli not).
+- [ ] **Çıkamadıysa / farklıysa:** 2.1'de "gözlemlendi" diye yumuşatın; farkı aşağıdaki
+  Bulgular tablosuna yazın.
+- [ ] Bu çıktının ekran görüntüsünü/metnini saklayın (raporda kaynak olarak kullanılabilir).
+
 ## 2. Kurulum, Yol A (`.deb`)
 - [ ] `git clone ...` ve `cd Pardus-Z-Perf` çalıştı.
 - [ ] `sudo apt install -y build-essential debhelper` hatasız bitti.
@@ -52,6 +78,16 @@ README'deki beş kontrol komutunu çalıştırın.
 - [ ] Mousepad'i açın ve pencereye tıklayın. `journalctl -u zperfd -n 20` çıktısında `Yonetime alindi: mousepad` satırı var.
 - [ ] Panel menüsünü açıp kapatın. Günlükte `wrapper` adlı bir uygulama **görünmüyor** (B-M19).
 - [ ] `ls /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/` çıktısında `app-mousepad` var.
+- [ ] **Şekil 2 (rapor Bölüm 5.3) için ekran görüntüsü:** Mousepad yönetime alındıktan
+  sonra aşağıdakini çalıştırıp çıktının ekran görüntüsünü alın — uygulamanın
+  kullanıcının kendi dilimi altında (`user-<uid>.slice/zperf/app-mousepad`) durduğunu
+  gösterir (doğru/"sonra" yerleşim):
+  ```sh
+  systemd-cgls /sys/fs/cgroup/user.slice/user-$(id -u).slice
+  ```
+  Görüntüyü `docs/rapor/sekil/sekil2_cgroup_sonra.png` olarak saklayın. ("Önce/hatalı"
+  kök düzey `zperf.slice` yerleşimi B-M11 ile düzeldiği için canlı üretilemez; o taraf
+  raporda çizimle gösterilecek.)
 
 ## 5. Menü ve arayüz
 - [ ] Menüde **Pardus Z-Performans** var (Sistem kategorisi). Tıklayınca arayüz açılıyor.

@@ -10,7 +10,6 @@
  *   5. SIGTERM/SIGINT alinca her seyi temiz birakir (cozer, zram'i soker).
  */
 #include "applist.h"
-#include "audio.h"
 #include "cgroup.h"
 #include "ipc.h"
 #include "log.h"
@@ -309,7 +308,6 @@ int main(int argc, char **argv)
         policy_set_reclaim(0);
     profile_apply_named("Dengeli");       /* baslangic profili */
     policy_set_event_cb(emit_event);      /* dondu/cozuldu -> ajanlara yayinla */
-    policy_set_audio_cb(audio_is_playing); /* ses calan uygulamayi kurban secme */
     policy_set_protected(getenv("ZPERF_PROTECT")); /* asla dondurulmayacak adlar */
     LOGI("Aktif profil: %s", profile_name());
 

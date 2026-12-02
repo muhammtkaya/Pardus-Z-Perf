@@ -1,9 +1,5 @@
 # 10. Kaynaklar ve Yapay Zekâ Kullanımı
 
-> **Taslak.** Her üye kendi yapay zekâ kullanımını eklemeli. Her kaynak eklenmeden
-> önce açılıp yazar, başlık ve yıl doğrulanmalı. Lisanslar
-> [README](../../README.md) "Bağımlılıklar ve lisanslar" tablosundan.
-
 ## 10.1 Açık kaynak bileşenler ve lisansları
 
 | Bileşen | Kullanım | Lisans |
@@ -14,18 +10,25 @@
 | polkit (`pkcheck`) | Ayar komutlarının yetkilendirilmesi | LGPL-2.0+ |
 | util-linux (`mkswap`, `swapon`) | zram takası | GPL-2.0+ |
 | stress-ng | Yalnızca testlerde yük | GPL-2.0+ |
-| kmod, pycairo, libnotify, matplotlib | Modül yükleme, çizim, bildirim, ölçüm grafikleri | [doğrulanacak] |
+| kmod (`modprobe`) | zram modülünü yükleme | LGPL-2.1+ (kütüphane); araçlar GPL-2.0+ |
+| pycairo | Arayüz çizimi (PyGObject bağımlılığı) | LGPL-2.1 / MPL-1.1 (ikili lisans) |
+| libnotify | Masaüstü bildirimleri | LGPL-2.1+ |
+| matplotlib | Ölçüm grafikleri (yalnızca analizde) | Matplotlib lisansı (BSD uyumlu, PSF tabanlı) |
 
 Projenin kendi kodu **GPL-3.0-or-later** ile yayımlanmıştır; yukarıdaki lisanslarla
-uyumludur. Tasarımda fikir kaynağı olarak yararlanılan ama **kodu kullanılmayan**
-projeler: Meta senpai/TMO, Android lmkd.
+uyumludur. Lisanslar, teslimden önce her paketin `/usr/share/doc/<paket>/copyright`
+dosyasıyla teyit edilecektir (K4). Tasarımda fikir kaynağı olarak yararlanılan ama
+**kodu kullanılmayan** projeler: Meta senpai/TMO, Android lmkd.
 
 ## 10.2 Kaynakça
 
 1. Arpaci-Dusseau, R. H., Arpaci-Dusseau, A. C. *Operating Systems: Three Easy
-   Pieces*, böl. 21–22 (sanal bellek, takas). [sürüm/yıl doğrulanacak]
-2. Linux Kernel Documentation: *PSI — Pressure Stall Information*; *Control Group v2*
-   (Memory, Freezer, Memory Ownership); *zram*. [erişim tarihi eklenecek]
+   Pieces*. Arpaci-Dusseau Books, 2018. Böl. 21–22 (sanal belleğin ötesi:
+   mekanizmalar ve politikalar).
+2. Linux Kernel Documentation (erişim: Aralık 2026): *PSI — Pressure Stall
+   Information* (<https://docs.kernel.org/accounting/psi.html>); *Control Group v2*
+   — Memory, Freezer, Memory Ownership (<https://docs.kernel.org/admin-guide/cgroup-v2.html>);
+   *zram* (<https://docs.kernel.org/admin-guide/blockdev/zram.html>).
 3. Weiner, J. ve diğ. *TMO: Transparent Memory Offloading in Datacenters*, ASPLOS 2022;
    `facebookincubator/senpai`.
 4. systemd ve logind belgeleri (`systemd.slice(5)`, `sd_pid_get_session(3)`); polkit
@@ -62,13 +65,20 @@ tamamı grup üyelerince incelenmiş ve anlaşılmıştır.
     - kademe 2'de periyodik çözmenin ertelenmesi (B-M16);
     - zaman damgalı günlük ve `--no-reclaim` teşhis seçeneği;
     - `--cleanup` ve systemd `ExecStopPost` güvenlik ağı (I-01, B-M18);
-    - yeniden açılan uygulamanın gruba alınması (B-M19);
+    - yeniden açılan uygulamada yeni sürecin uygulamanın grubuna alınması (B-M19 servis tarafı);
     - elle çözülen uygulamaya 60 sn koruma (B-M20).
-  - **Ajan:** panel ve menü pencerelerinin yönetime alınmaması (`focus.py`, B-M19).
   - **Belgeler:** README güncellemeleri, `docs/bulgular.md`'deki B-M15–B-M20
     kayıtları, K4 kontrol listesi, bu raporun Bölüm 7'si ve diğer bölümlerin koda
     göre gözden geçirilmesi.
-- **Üye 1 (Furkan) kullanımı:** [doldurulacak]
+<!-- Furkan: Bu, resmî YZ beyanıdır; yalnızca gerçekten senin yaptığın kullanımı
+     bırak. Kullandığın aracı (Claude/Gemini) ve kapsamı kendi ifadenle doğrula. -->
+- **Yapay zekâ ([araç: Furkan doldurur]) (Furkan), kullanıcı tarafı bileşenler.**
+  Kodu yapay zekâ yardımıyla geliştirdim, Pardus 25.2'de çalıştırıp doğruladım:
+  - **Odak ajanı (`src/agent/`):** libwnck ile odak izleme, soket istemcisi ve
+    yeniden bağlanma, masaüstü bildirimleri.
+  - **Denetim arayüzü (`src/gui/`):** GTK 3 pencere, baskı/kademe göstergesi, profil
+    seçimi, aç/kapat ile "asla dondurma"/"Çöz" denetimleri.
+  - **Panel/menü pencerelerinin yönetime alınmaması** (`focus.py`, B-M19 ajan tarafı).
 
 **Taslak paragraf (rapora):**
 > Projede yapay zekâ araçlarından fikir araştırması, teknik analiz, belge hazırlama ve

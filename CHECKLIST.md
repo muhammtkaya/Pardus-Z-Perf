@@ -120,14 +120,16 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
       ajan `GLib.io_add_watch` ile okuyup masaüstü bildirimi gösterir
 - [x] Arayüzde aç/kapat anahtarı + canlı baskı grafiği (cairo sparkline);
       profil seçimi "changed"→servise gönderiliyor; durum profil/enabled yansıtıyor
-- [x] Bellek-duyarlı kurban seçimi — `pick_victim` skoru = yaş×(bellek+taban);
-      bellek eşit/sıfırsa saf LRU'ya düşer (test_policy hâlâ PASS)
+- [x] Bellek-duyarlı kurban seçimi — `pick_victim` uygun adaylar arasından anlık
+      `memory.current`'ı en yüksek olanı seçer (yaş/skor çarpanı YOK); bellekler
+      eşitse applist'te önce gelen (daha küçük indeks) kalır (test_policy hâlâ PASS)
 - [x] Donmuş uygulamayı periyodik kısa süre çözme — `policy_maintenance`,
       `frozen_at_ms` + profilin `thaw_max_frozen_sec`'i (durum timer'ında)
-- [~] Ses çalan uygulamayı dondurmadan atlama — `audio.c` (pactl sink-inputs,
-      corked hariç; best-effort, callback ile enjekte). **Pardus'ta doğrulanacak:**
-      zperfd root, kullanıcı PipeWire'ı için XDG_RUNTIME_DIR gerekebilir; kök PID
-      eşlemesi alt süreçte çalan sesi kaçırabilir. pactl yoksa 0 → zararsız.
+- [x] ~~Ses çalan uygulamayı dondurmadan atlama~~ **Kaldırıldı** — ses algılama
+      özelliği tamamen çıkarıldı (`audio.c`/`audio.h` silindi, `policy_set_audio_cb`
+      ve kurban döngüsündeki atlama kaldırıldı). Artık odaktaki dışında her uygulama
+      dondurulabilir. Gerekçe: root servis, kullanıcının PipeWire oturumuna güvenilir
+      erişemiyordu; sağladığı fayda belirsizdi.
 
 ## ⬜ Yapılacaklar
 
@@ -145,8 +147,6 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
 - [x] İstemci satır tabanlı okuma: `get_status` araya giren event/error satırlarını
       atlıyor (önceden olay satırını durum yanıtı sanabiliyordu)
 - [x] GUI polkit reddini durum satırında gösteriyor
-- [ ] `audio.c`'yi gerçek PipeWire ile doğrula (gerekirse kök yerine kullanıcı
-      oturumundan pactl / XDG_RUNTIME_DIR ayarı)
 
 ### Parça 7 — Test düzeneği + ölçüm + paketleme (2026-11-16 — yazıldı + WSL'de doğrulandı)
 - [x] `tests/prober/interaction_prober.c` (M1 takılma ölçeri) — derlendi+çalıştı

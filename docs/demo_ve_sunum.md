@@ -73,7 +73,7 @@ Aşama 2: "Her grup üyesi kendi katkısını ve projeye ilişkin teknik detayla
 | Neden C ve Python? | Root servis baskı altında bile tepki vermeli: küçük ve öngörülebilir. Arayüz ve ajanda GTK ile libwnck'e Python'dan erişmek hızlı. | Furkan |
 | Servis çökerse donuk uygulama kalır mı? | Normal kapanışta `cgroup_cleanup_all` her şeyi çözer. Çökmede systemd yeniden başlatır ve `cgroup_init` önceki çalışmadan kalanları çözüp oturuma geri koyar (PR #1). `ExecStopPost` eklenince (K3) hemen çözülür. | Furkan |
 | Kötü niyetli bir kullanıcı soket üzerinden ne yapabilir? | `SO_PEERCRED` ile kimliği alınır. Yalnızca kendi PID'leri için odak bildirebilir. Ayar komutları polkit (`pkcheck`) ister. | Melih |
-| Kurban nasıl seçiliyor? | Odakta olmayan, dondurulmamış, korunmayan, ses çalmayan uygulamalar arasından bellek ağırlıklı (`policy.c` `pick_victim`). | Furkan |
+| Kurban nasıl seçiliyor? | Odakta olmayan, dondurulmamış, korunmayan uygulamalar arasından bellek ağırlıklı (`policy.c` `pick_victim`). | Furkan |
 | Donmuş uygulama sonsuza kadar donuk mu kalır? | Hayır. Odak alınca hemen çözülür; ayrıca profildeki süreyi aşınca periyodik olarak çözülür (`thaw_max_frozen_sec`). | Furkan |
 | Profiller neye göre? | Kademe eşikleri ve reclaim adımları; `/etc/zperf/profiles/*.conf` dosyalarıyla değiştirilebilir. | Melih |
 | Arayüz root değilken nasıl ayar değiştiriyor? | Servise istek gönderir; servis `pkcheck` ile polkit'e sorar; etkin yerel oturuma şifresiz izin verilir. | Melih |

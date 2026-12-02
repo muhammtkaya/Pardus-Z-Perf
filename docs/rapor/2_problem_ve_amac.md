@@ -1,7 +1,11 @@
 # 2. Problem ve Amaç
 
-> **Taslak.** Köşeli parantezli `[...]` yerler doldurulacak. Kaynaklar: Aşama 1
-> önerisi §2, ön inceleme çıktıları, [README](../../README.md).
+<!-- Somut baskı rakamı 2.1'e eklendi (A senaryosu; olcum_plani.md §8).
+     KALAN: "zram kapalı" ve "vm.swappiness=60" temiz Pardus 25.2'de K4 adım 1.1'deki
+     komutla doğrulanacak. Beklendiği gibi çıkarsa 2.1'deki "(Pardus 25.2 üzerinde
+     doğrulandı)" ifadesini şöyle netleştirin: "temiz Pardus 25.2 kurulumunda (K4-1.1)
+     /proc/swaps ve /proc/sys/vm/swappiness üzerinden doğrulandı". Doğrulanamazsa
+     "gözlemlendi" diye yumuşatın. -->
 
 ## 2.1 Problem
 
@@ -24,6 +28,14 @@ cihazı güç düğmesinden kapatıp açmaktır; kaydedilmemiş iş kaybolur.
   uygulamanın belleğinin ne zaman sıkıştırılacağına karar vermezler.**
 - XFCE oturumunda tüm uygulamalar oturumun tek cgroup'unda çalışır; bu yüzden
   tek bir uygulamayı ayrı yönetmek için önce onu kendi cgroup'una ayırmak gerekir.
+
+**Bu durumun somut bedeli (kendi ölçümlerimiz).** Varsayılan yapılandırmayla
+(disk takası, zram yok; 2 GB RAM'li sanal makine) 1800 MB ek bellek yükü altında,
+ön plandaki uygulama 120 sn'lik ölçüm boyunca toplam ortalama **316 sn** takıldı;
+en uzun tek takılma ortalama **279 sn (~4,5 dk)** sürdü. Çekirdek hiçbir süreci
+öldürmedi (OOM yok); yani sistem çökmedi ama dakikalarca yanıtsız kaldı. Bu, yukarıda
+"çökmez ama dakikalarca tepkisiz kalır" denen durumu doğrudan doğrular (ayrıntı:
+Bölüm 7.4; ölçüm ortamı Bölüm 7.1, geçerlilik tehditleri Bölüm 7.6).
 
 ## 2.2 Hedef kullanıcılar
 

@@ -1,8 +1,5 @@
 # 3. Projenin Kapsamı ve Katkısı
 
-> **Taslak.** Kaynaklar: Aşama 1 önerisi §3, [README](../../README.md)
-> "Bağımlılıklar ve lisanslar", [teknik_rapor_plani.md](../teknik_rapor_plani.md) §3.
-
 ## 3.1 Geliştirilen temel işlevler
 
 1. **PSI tetikleyicilerine dayalı, olay güdümlü servis (`zperfd`, C):** Bellek
@@ -56,8 +53,8 @@ Proje geliştirilirken, çalışan kodun ve ölçümlerin ortaya çıkardığı 
 | Önerideki | Gerçekleştirilen | Gerekçe |
 |---|---|---|
 | Uygulamalar kök düzeyde `zperf.slice` altında | `user-<uid>.slice/zperf/app-<ad>`; bırakılırken eski yerine | B-M11: kök düzeyde polkit ve oturum bozuluyordu (PR #1) |
-| Kurban: en uzun süredir odaksız **ve** en çok bellek kullanan | Odakta olmayan adaylar arasında anlık `memory.current`'ı en yüksek olan (`pick_victim`); odak geçmişi kullanılmaz | B-M07; [gerekçe doldurulacak] |
+| Kurban: en uzun süredir odaksız **ve** en çok bellek kullanan | Odakta olmayan adaylar arasında anlık `memory.current`'ı en yüksek olan (`pick_victim`); odak geçmişi kullanılmaz | B-M07; tasarım kararı: odak geçmişini tutmak ek durum ve zamanlayıcı gerektirir, baskıyı en hızlı düşüren seçim ise o an en çok bellek tutan adaydır. Politika basitlik lehine yalnızca `memory.current`'a göre sadeleştirildi; odakta olan ve korunan uygulamalar zaten aday dışıdır. |
 | Ölçüm A–D ve M1–M6 (öneri tanımları) | `run.sh`/`analyze.py` tanımları; asıl karşılaştırma C/D–B | [olcum_plani.md](../olcum_plani.md) §2–3 |
 | M3 (sekme sayısı), M6 (dönüş süresi) otomatik | M3 ölçülmedi; M6 elle | Sentetik, sabit boyutlu yük |
-| Ses algılama ajanda | Serviste (`audio.c`, `pactl`) | Uygulama tercihi; PipeWire doğrulaması [K6] |
+| Ses çalan uygulamayı dondurmama (öneride ajanda ses algılama) | Özellik tamamen kaldırıldı; odaktaki dışında her uygulama dondurulabilir | Root servis, kullanıcının PipeWire ses oturumuna güvenilir erişemiyordu; sağladığı fayda belirsizdi. Arka planda medya oynatan bir uygulama dondurulsa bile kullanıcı ona dönünce 0–4 ms'de çözülür |
 | Hedef "Pardus 25.0" | Pardus 25.2 üzerinde test edildi | Sanal makine ve kurulu sistem 25.2 |

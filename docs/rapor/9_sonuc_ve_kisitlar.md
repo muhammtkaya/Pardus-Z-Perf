@@ -1,9 +1,5 @@
 # 9. Sonuç ve Kısıtlar
 
-> **Taslak.** Kaynaklar: [README](../../README.md) "Bilinen kısıtlar",
-> [bulgular.md](../bulgular.md) §2, [olcum_plani.md](../olcum_plani.md) §12,
-> Bölüm 7.
-
 ## 9.1 Projenin mevcut durumu
 
 Z-Performans'ın temel işlevleri çalışır durumdadır ve Pardus 25.2 üzerinde uçtan uca
@@ -21,7 +17,12 @@ test edilmiştir:
   iyi). Orta baskıda (1400 MB) ölçülebilir fayda görülmedi. 35 geçerli çalıştırmanın
   hiçbirinde OOM olmadı. Ayrıntı ve tartışma: Bölüm 7.
 
-## 9.2 Bilinen kısıtlar
+## 9.2 Bilinen hatalar ve kısıtlar
+
+Temel işlevlerde bilinen açık bir hata yoktur: geliştirme ve testlerde ortaya çıkan
+bulgular (B-M01–B-M20) düzeltilmiş ve izlenebilir biçimde [bulgular.md](../bulgular.md)'de
+kaydedilmiştir. Aşağıdakiler bir hatadan çok, mevcut sürümün **tasarım ve ortam
+kısıtlarıdır:**
 
 - **Masaüstü:** Yalnızca **XFCE / X11**. Odak libwnck ile alınır; Wayland ve GNOME
   desteklenmez.
@@ -30,8 +31,6 @@ test edilmiştir:
 - **Ajandan önce açılan uygulamaların** o ana kadar ayırdığı bellek, cgroup v2'nin
   bellek sahipliği kuralı yüzünden reclaim kapsamı dışında kalır (B-M05). Dondurma
   yine çalışır.
-- **Ses algılama** (`pactl` ile ses çalan uygulamayı dondurmama) PipeWire ile henüz
-  doğrulanmadı [K6].
 - **Ayarlar kalıcı değil:** "Asla dondurma" işaretleri ve profil seçimi servisin
   belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için
   `ZPERF_PROTECT` kullanılır.

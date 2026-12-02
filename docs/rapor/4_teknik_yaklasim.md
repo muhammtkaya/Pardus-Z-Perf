@@ -1,13 +1,10 @@
 # 4. Teknik Yaklaşım
 
-> **Taslak.** Kaynaklar: `src/zperfd/*.h`, [README](../../README.md),
-> [ipc-protocol.md](../ipc-protocol.md).
-
 ## 4.1 Dil ve araç seçimleri
 
 | Bileşen | Dil / araç | Gerekçe |
 |---|---|---|
-| Servis `zperfd` | **C11** (gcc, make) | Root yetkisiyle çekirdek arayüzlerine (sysfs, procfs, cgroupfs) doğrudan erişim; düşük bellek ayak izi (RSS 1,7–1,9 MB); ek C kütüphanesi gerektirmez. |
+| Servis `zperfd` | **C11** (gcc, make) | Root yetkisiyle çekirdek arayüzlerine (sysfs, procfs, cgroupfs) doğrudan erişim; düşük bellek ayak izi (RSS ~2,6 MB; servis `mlockall` ile sayfalarını bellekte kilitler); ek C kütüphanesi gerektirmez. |
 | Odak ajanı `zperf-agent` | **Python 3 + libwnck (PyGObject)** | Odaktaki pencereyi ve PID'i almak için libwnck en doğrudan yol; ajan kullanıcı oturumunda, yetkisiz çalışır. |
 | Arayüz `zperf-gui` | **Python 3 + GTK 3** | Pardus'un masaüstü yığınıyla uyumlu; hızlı geliştirme. |
 | Kurulum/test betikleri | **Bash** | Yalnızca kurulum ve ölçüm betiklerinde. |

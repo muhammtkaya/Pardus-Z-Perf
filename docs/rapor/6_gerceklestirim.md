@@ -1,8 +1,5 @@
 # 6. Gerçekleştirim
 
-> **Taslak.** Kaynaklar: [bulgular.md](../bulgular.md), `src/zperfd/policy.c`,
-> `cgroup.c`, [CHECKLIST.md](../../CHECKLIST.md). B-M11 bölümü Üye 1'den yazılacak.
-
 ## 6.1 Baskının sınıflandırılması
 
 Servis, `/proc/pressure/memory` dosyasına düşük eşikli bir PSI tetikleyicisi yazıp
@@ -21,7 +18,7 @@ kademe **doğrudan bir tetikleyici olarak ifade edilemez.** Çözüm: düşük e
   `memory.reclaim` yazılır; çekirdek LRU listelerinden soğuk sayfaları seçip zram'e
   taşır. senpai'nin sunucularda uyguladığı yaklaşımın masaüstü uyarlamasıdır.
 - **Kademe 2:** En uygun kurban seçilir; **önce canlıyken sıkıştırılır, sonra
-  dondurulur.** Odaktaki uygulama, "asla dondurma" işaretliler ve ses çalanlar atlanır.
+  dondurulur.** Odaktaki uygulama ve "asla dondurma" işaretliler atlanır.
 - **Çözme:** Kullanıcı bir uygulamaya döndüğünde (odak bildirimi) uygulama hemen
   çözülür. Uzun süre donuk kalan uygulama, profildeki süre dolunca ve baskı kademe
   2'nin altına inince periyodik olarak çözülür. Arayüzdeki "Çöz" düğmesiyle elle
@@ -43,10 +40,12 @@ doğrulandı.
 **Kurban seçimi (B-M07).** `pick_victim`, adaylar arasında **o an en çok bellek
 kullananı** seçer; bellek (`memory.current`) her çağrıda yeniden okunur. Aday
 olmayanlar: odaktaki uygulama, donmuş olanlar, "asla dondurma" işaretliler ve
-`ZPERF_PROTECT` listesindekiler, elle çözüldükten sonraki 60 sn içindekiler ve ses
-çalanlar. Odak geçmişi (LRU) seçimde kullanılmaz; bellek eşitse yönetim listesinde
-önce gelen seçilir. Öneri "en uzun süredir odaksız **ve** en çok bellek kullanan" diyordu; bu
-bilinçli bir sapmadır [gerekçe Üye 1'den].
+`ZPERF_PROTECT` listesindekiler, elle çözüldükten sonraki 60 sn içindekiler. Odak
+geçmişi (LRU) seçimde kullanılmaz; bellek eşitse yönetim listesinde önce gelen
+seçilir. Öneri "en uzun süredir odaksız **ve** en çok bellek kullanan" diyordu; bu
+bilinçli bir tasarım kararıdır: odak geçmişini tutmak ek durum ve zamanlayıcı
+gerektirir, baskıyı en hızlı düşüren seçim ise o an en çok bellek tutan adaydır. Bu
+nedenle politika basitlik lehine yalnızca `memory.current`'a göre sadeleştirildi.
 
 ## 6.3 cgroup yönetimi ve karşılaşılan problemler
 
@@ -80,8 +79,19 @@ da uygulamanın grubuna taşır. Ajan ise görev çubuğunda görünmeyen pencer
 masaüstü, panel, menü ve açılış ekranı tipindeki pencereleri bildirmez (`focus.py`).
 Pardus'ta doğrulandı.
 
-**Oturum ve kimlik (B-M11).** [Üye 1 tarafından yazılacak — PR #1; cgroup yolunun
-oturum/kimlik taşıması; kök düzey `zperf.slice` yerine `user-<uid>.slice/zperf`.]
+<!-- B-M11 taslağı: PR #1'i yapan üye (Melih) okuyup kendi cümleleriyle onaylasın. -->
+**Oturum ve kimlik (B-M11).** İlk tasarımda uygulamalar kök düzeyde bir `zperf.slice`
+altına taşınıyordu (Aşama 1 önerisindeki yerleşim). Pardus'ta denendiğinde, taşınan
+uygulamadan gelen yetki istekleri (arayüzden profil değiştirme gibi polkit işlemleri)
+reddedilmeye başladı. Neden: logind ve polkit, bir sürecin hangi oturuma ait olduğunu
+cgroup yolundan belirler; `user-<uid>.slice` ağacının dışına, kök düzeydeki bir dilime
+taşınan süreç etkin kullanıcı oturumundan kopuyor ve "etkin yerel oturum" sayılmıyordu.
+Çözüm: uygulamalar kullanıcının kendi dilimi altında
+(`user.slice/user-<uid>.slice/zperf/app-<ad>`) yönetilir; serbest bırakılırken de
+taşındıkları eski oturum cgroup'una geri konur. Böylece oturum kimliği korunur ve
+polkit'in etkin yerel oturuma verdiği parolasız izin çalışmaya devam eder. Düzeltme
+(PR #1) önce sanal makinede `pkcheck` ile elle, sonra birim ve uçtan uca testlerle
+Pardus'ta doğrulandı.
 
 ## 6.4 Profiller
 

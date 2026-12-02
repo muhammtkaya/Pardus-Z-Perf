@@ -22,7 +22,6 @@ static char g_protected[512];      /* ZPERF_PROTECT: asla dondurulmayacak adlar 
 
 /* Enjekte edilen bagimliliklar (main.c baglar; birim testlerinde NULL). */
 static void (*g_emit)(const char *ev, const char *name) = NULL;
-static int  (*g_audio_playing)(pid_t pid) = NULL;
 
 void policy_init(void)
 {
@@ -32,7 +31,6 @@ void policy_init(void)
 }
 
 void policy_set_event_cb(void (*fn)(const char *, const char *)) { g_emit = fn; }
-void policy_set_audio_cb(int (*fn)(pid_t)) { g_audio_playing = fn; }
 
 void policy_set_protected(const char *csv)
 {
@@ -151,8 +149,8 @@ void policy_on_focus(const char *name, pid_t pid)
     snprintf(g_focus, sizeof(g_focus), "%s", name);
 }
 
-/* Kurban secimi: odakta olmayan, "asla dondurma" olmayan, donmamis, korunmayan
- * ve ses calmayan adaylar arasinda SU AN EN COK BELLEK TUKETENI secer. Bellek
+/* Kurban secimi: odakta olmayan, "asla dondurma" olmayan, donmamis ve korunmayan
+ * adaylar arasinda SU AN EN COK BELLEK TUKETENI secer. Bellek
  * her cagrida guncel okunur; "asla dondurma" bayragi da canli kontrol edildigi
  * icin koruma kaldirilinca uygulama aninda yeniden aday olur. */
 static app_t *pick_victim(const char *focus)
@@ -171,10 +169,6 @@ static app_t *pick_victim(const char *focus)
             continue;
         if (now < a->grace_until_ms)        /* kullanici az once elle cozdu */
             continue;
-        if (g_audio_playing && a->pid > 0 && g_audio_playing(a->pid)) {
-            LOGD("Kurban atlandi (ses caliyor): %s", a->name);
-            continue;
-        }
 
         long long mem = cgroup_app_mem_current(a->name);
         if (mem < 0)

@@ -27,12 +27,12 @@
 | K3 | ~~`zperfd.service`: `ExecStopPost` + `OOMScoreAdjust` (I-01)~~ **Yapıldı ve doğrulandı** (PR #9; 29.11 `kill -9` testi, B-M18) | | |
 | K4 | `.deb`'i temiz Pardus'a kurup servis, autostart ve menüyü doğrulamak (kontrol listesi: [k4_kontrol.md](k4_kontrol.md)) | README ve demo bu yolu kullanacak | Melih |
 | K5 | ~~X11'de dondurmanın compositor'ı kilitlemediği~~ **Yapıldı** (29.11; B-M19 bulundu ve düzeltildi) | | |
-| K6 | `audio.c`'nin PipeWire ile çalışması (I-05) | Servis root; kullanıcının ses sunucusuna erişemeyebilir | Furkan |
+| K6 | ~~`audio.c`'nin PipeWire ile çalışması (I-05)~~ **İptal:** ses algılama özelliği tamamen kaldırıldı (`audio.c` silindi); odaktaki dışında her uygulama dondurulabilir. | | |
 | K8 | ~~Donmuş uygulamanın dönüş süresi (H4)~~ **Yapıldı**: servis 0–4 ms. Kalan: kronometre ölçümlerini rapora yazmak | | Melih |
 | K9 | ~~README'ye son değişiklikler~~ **Yapıldı** (seçenekler, günlük, ExecStopPost, ZPERF_PROTECT kalıcı ayarı, E senaryosu, sonuç özeti, yeni kısıtlar). K4 ile temiz makinede denenecek. | | |
 | K7 | ~~Arayüz ve ajanın elle kontrolü~~ **Yapıldı** (29.11; B-M20 bulundu ve düzeltildi) | | |
 
-**Kapsam daraltma sırası (gecikme olursa):** Önce K6 (ses) kısıt olarak raporlanır, sonra K5. **K1 ve K2 kesilmez.**
+**Kapsam daraltma sırası (gecikme olursa):** K5. (K6/ses algılama özelliği tamamen kaldırıldı.) **K1 ve K2 kesilmez.**
 
 ## 3. Takvim
 | Gün | Tarih | Furkan | Melih | Günün sonunda |

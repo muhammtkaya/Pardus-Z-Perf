@@ -174,7 +174,7 @@ Yine de **iki üye de tüm boru hattını** bilmeli; aşağıdaki sıra ortak ok
 ### Anahtar fikirler
 1. **Kurban = en çok bellek tüketen** uygun aday (güncel `memory.current`, her
    seferinde okunur). Hariç tutulanlar: odaktaki, "asla dondurma", korunan
-   (`ZPERF_PROTECT`), ses çalan, zaten donuk. (Öneriden sapma notu: B-M07.)
+   (`ZPERF_PROTECT`), zaten donuk. (Öneriden sapma notu: B-M07.)
 2. **Önce sıkıştır, sonra dondur (B-M02):** Donmuş bir cgroup'a `memory.reclaim`
    yazmak olay döngüsünü bloke edebilir; bu yüzden tier-2'de uygulama **canlıyken**
    sıkıştırılır, **ardından** dondurulur.

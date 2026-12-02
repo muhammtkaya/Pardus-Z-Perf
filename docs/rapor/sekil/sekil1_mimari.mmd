@@ -1,0 +1,57 @@
+%% Sekil 1 - Pardus Z-Performans mimarisi
+%% Render: https://mermaid.live  veya  draw.io (Arrange > Insert > Advanced > Mermaid)
+%% Ciktiyi sekil1_mimari.png olarak kaydedip teknik rapora ekleyin.
+flowchart TB
+  subgraph US["Kullanici oturumu (normal kullanici, XFCE/X11)"]
+    direction LR
+    GUI["zperf-gui (Python, GTK 3)<br/>durum - profil - ac/kapat - Coz"]
+    AGENT["zperf-agent (Python, libwnck)<br/>odaktaki pencere + PID<br/>dondu/cozuldu bildirimi"]
+  end
+
+  SOCK["/run/zperf.sock<br/>tek satir JSON (SOCK_STREAM)<br/>yetki: SO_PEERCRED + polkit"]
+
+  subgraph SVC["zperfd (C, root, systemd servisi)"]
+    LOOP["epoll olay dongusu (tek thread)"]
+    subgraph SRC["Olay kaynaklari"]
+      direction LR
+      PSIT["PSI tetikleyici"]
+      SIG["signalfd<br/>SIGINT/SIGTERM"]
+      TMR["timerfd<br/>5 sn durum + bakim"]
+      SKT["Unix soketi (ipc)"]
+    end
+    subgraph MOD["Moduller"]
+      direction LR
+      POL["policy<br/>kademe + kurban secimi"]
+      CG["cgroup<br/>tasima/freeze/reclaim"]
+      ZR["zram<br/>aygit kurulum/sokme"]
+      PSIM["psi"]
+      AL["applist (LRU)"]
+      PR["profile"]
+    end
+  end
+
+  subgraph KRN["Linux cekirdegi"]
+    direction LR
+    KPSI["/proc/pressure/memory"]
+    KCG["/sys/fs/cgroup/...<br/>cgroup.freeze - memory.reclaim<br/>memory.current - cgroup.procs"]
+    KZR["/sys/block/zram0<br/>/sys/class/zram-control"]
+    KPROC["/proc/[pid]/..."]
+  end
+
+  GUI -->|komut / olay| SOCK
+  AGENT -->|focus bildirimi| SOCK
+  SOCK --> SKT
+  SKT --> LOOP
+  PSIT --> LOOP
+  SIG --> LOOP
+  TMR --> LOOP
+  LOOP --> POL
+  POL --> CG
+  POL --> AL
+  POL --> PR
+  LOOP --> ZR
+  PSIM --> PSIT
+  PSIM --> KPSI
+  CG --> KCG
+  CG --> KPROC
+  ZR --> KZR

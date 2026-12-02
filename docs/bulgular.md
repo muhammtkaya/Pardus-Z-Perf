@@ -48,7 +48,7 @@ varılan) · *Doldurulacak* (henüz ölçülmedi).
 | I-02 | ~~**Açılışta thaw-all** (önceki çökmeden kalan donuk cgroup'ları çöz)~~ **Yapıldı (PR #1):** `cgroup_init` önceki çalışmadan kalan grupları çözüp süreçleri oturumlarına geri koyuyor. | [cgroup.c](../src/zperfd/cgroup.c) | Çökme sonrası temiz başlangıç. |
 | I-03 | **`MemAvailable` tabanlı ek algılama** (yalnız PSI değil) | [policy.c](../src/zperfd/policy.c) | OOM'a yaklaşırken (M4) PSI geç kalabilir. |
 | I-04 | Kurban seçiminde **LRU'yu ikincil ölçüt** olarak geri ekleme seçeneği | [policy.c](../src/zperfd/policy.c) | B-M07; öneriyle tam uyum isteniyorsa. |
-| I-05 | Ses çalan uygulamayı atlama (TK-08) doğrulaması / `pactl` çıktısı | [audio.c](../src/zperfd/audio.c) | R-04/B-12 doldurulacak. |
+| I-05 | ~~Ses çalan uygulamayı atlama (TK-08) doğrulaması~~ **Kaldırıldı:** ses algılama özelliği tamamen çıkarıldı (`audio.c` silindi). | — | Odaktaki dışında her uygulama dondurulabilir. |
 
 ---
 
