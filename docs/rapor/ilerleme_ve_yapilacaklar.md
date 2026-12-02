@@ -64,13 +64,13 @@ Pardus 25.2 sanal makinesinde, `main` = `00becfd` (PR #19) üzerinde:
 ### B. K4 — temiz Pardus kurulum testi — **yapıldı (2 Aralık)** · Sorumlu: Melih
 `docs/k4_kontrol.md` izlenecek. Beslediği rapor alanları:
 - [x] **Adım 1.1** zram/swappiness taban durumu → **Bölüm 2.1** netleştirildi
-- [ ] **Adım 4** `systemd-cgls` görüntüsü (`sekil2_cgroup_sonra.png`) → **Şekil 2**
+- [x] `systemd-cgls` çıktısı (ölçüm makinesinde alındı) → **Şekil 2** (`sekil2_cgroup.png`)
 - [x] Çekirdek sürümü, VirtualBox sürümü, ana bilgisayar özellikleri → **Bölüm 7.1**
 - [x] **H4 kronometre** ölçümü: 1,58 / 1,91 / 2,01 sn → **Bölüm 7.4**
 - [ ] `tests/test_agent_ipc.py` çalıştırma sonucu → **Bölüm 7.2**
 - [ ] Lisansların `/usr/share/doc/<paket>/copyright` ile teyidi → **Bölüm 10.1**
 - [x] README'yi izleyerek kurulumun baştan sona çalıştığı (temiz makine); bulgular README'ye işlendi
-- Not: Şekil 2 görüntüsü K4'te alınamadı (paket kaldırıldı); ölçüm makinesinde alınacak.
+- Not: Şekil 2 çıktısı K4'te alınamadı (paket kaldırıldı); 2.12'de ölçüm makinesinde alındı.
 
 ### C. Bölüm 7'yi kapatmak · Sorumlu: Melih (yorum: ikisi)
 - [ ] K4'ten gelen `[...]` değerlerini yerleştir
@@ -79,7 +79,7 @@ Pardus 25.2 sanal makinesinde, `main` = `00becfd` (PR #19) üzerinde:
 ### D. Şekiller · Sorumlu: Furkan (Şekil 1), Melih (Şekil 2)
 - [ ] **Şekil 1:** `sekil1_mimari.mmd`'yi mermaid.live/draw.io'da aç, Türkçe karakter
       ve yerleşimi kontrol et, `sekil1_mimari.png` olarak dışa aktar
-- [ ] **Şekil 2:** K4'te alınan `systemd-cgls` görüntüsü + "önce/hatalı" ağaç çizimi
+- [x] **Şekil 2:** K4'te alınan `systemd-cgls` görüntüsü + "önce/hatalı" ağaç çizimi
 
 ### E. Üyeye özel doğrulamalar
 - [ ] **Furkan:** 8.3 paragrafını kendi cümlelerinle gözden geçir; 10.3'teki YZ
@@ -122,7 +122,7 @@ Pardus 25.2 sanal makinesinde, `main` = `00becfd` (PR #19) üzerinde:
 | 2 Problem ve amaç | ✅ (K4-1.1 ile zram/swappiness ifadesi netleşecek) |
 | 3 Kapsam ve katkı | ✅ Tamam |
 | 4 Teknik yaklaşım | ✅ Tamam |
-| 5 Sistem mimarisi | ✅ metin; Şekil 1 render + Şekil 2 görüntüsü bekliyor |
+| 5 Sistem mimarisi | ✅ metin; Şekil 2 hazır; Şekil 1 render bekliyor |
 | 6 Gerçekleştirim | ✅ (B-M11 Melih onayı bekliyor) |
 | 7 Test ve değerlendirme | ⏳ K4 verileri bekliyor |
 | 8 Grup çalışması | ✅ (üye paragrafları kişisel gözden geçirme bekliyor) |

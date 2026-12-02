@@ -112,11 +112,19 @@ yönetim kapsam dışıdır. Servis kapanırken veya çökerken donmuş uygulama
 çıkışta tüm cgroup'lar çözülür; systemd, `ExecStopPost` ile `zperfd --cleanup`'ı
 çalıştırarak `SIGKILL`/çökme durumunda da temizliği garanti eder.
 
-<!-- Şekil 2: İki parça. (a) "Sonra/doğru" yerleşim: K4 adım 4'te çekilen
-     sekil/sekil2_cgroup_sonra.png (systemd-cgls). (b) "Önce/hatalı" kök düzey
-     zperf.slice yerleşimi (B-M11; artık üretilemez): basit bir ağaç çizimiyle
-     gösterilecek. İkisi yan yana konur. -->
 **Şekil 2**, uygulamanın cgroup yerleşimini B-M11 düzeltmesinden önce (kök düzeyde
 `zperf.slice`, oturumdan kopuk) ve sonra (`user-<uid>.slice/zperf/app-<ad>`, oturum
-içinde) karşılaştırır. "Sonra" durumu canlı `systemd-cgls` çıktısıdır (K4);
-"önce" durumu B-M11 ile düzeldiği için çizimle gösterilir.
+içinde) karşılaştırır. "Önce" durumu B-M11 ile düzeldiği için artık üretilemez ve
+şematik çizilmiştir; "sonra" durumu ölçüm makinesinde 2.12.2026'da alınan canlı
+`systemd-cgls` çıktısıdır.
+
+![Şekil 2](sekil/sekil2_cgroup.png)
+
+**Şekil 2.** Uygulamaların cgroup yerleşimi. (a) İlk tasarımda uygulamalar kök
+düzeydeki `zperf.slice`'a taşınıyor ve kullanıcının oturumundan kopuyordu. (b)
+Düzeltmeden sonra uygulamalar kullanıcının kendi dilimi altında,
+`user-1000.slice/zperf/app-<ad>` gruplarında yönetiliyor; masaüstü süreçleri, panel
+eklentileri (B-M19) ve odak ajanı oturumun kendi grubunda (`session-2.scope`) kalıyor.
+Çıktı yalnızca kısaltıldı; kısaltılan yerler "…" ile belirtildi. LibreOffice'in
+grubunun `app-libreoffice-startcenter` adını taşıması, uygulama adının o an odaktaki
+pencerenin sınıfından gelmesindendir (B-M23).
