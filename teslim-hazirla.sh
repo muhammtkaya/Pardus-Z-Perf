@@ -52,6 +52,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+# Python: Pardus'ta python3; Windows (Git Bash) uzerinde genelde python. Microsoft
+# Store'un sahte python3 kisayolu calismadigi icin komutun gercekten calistigi denenir.
+PY=""
+for c in python3 python; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import zipfile' >/dev/null 2>&1; then PY="$c"; break; fi
+done
+[ -n "$PY" ] || { echo "Python bulunamadi (python3 ya da python)"; exit 1; }
+
 hata=0; uyari=0
 ok()   { echo "  [TAMAM] $*"; }
 bad()  { echo "  [HATA]  $*"; hata=$((hata+1)); }
@@ -111,8 +119,11 @@ ZIP="$KOK/Pardus_Z_Performans.zip"
 rm -rf "$OUT" "$ZIP"; mkdir -p "$OUT"
 spec=(.)
 for d in "${DISLA[@]}"; do spec+=(":(exclude)$d"); done
-git archive --format=tar --prefix=source_code/ HEAD -- "${spec[@]}" | tar -x -C "$OUT"
-cp README.md "$OUT/README.md"
+# core.autocrlf=false: Windows'ta git archive aksi halde dosyalari CRLF'e cevirir
+# (kaynak ve betikler depodaki gibi LF kalmali).
+git -c core.autocrlf=false -c core.eol=lf archive --format=tar --prefix=source_code/ HEAD -- "${spec[@]}"   | tar -x -C "$OUT"
+# README calisma kopyasindan degil git'ten alinir: Windows'ta calisma kopyasi CRLF olur.
+git show HEAD:README.md > "$OUT/README.md"
 cp "$PDF" "$OUT/technical_report.pdf"
 cp "$VIDEO_DOSYA" "$OUT/VIDEO_LINK.txt"
 [ -n "$TMPV" ] && rm -f "$TMPV"
@@ -138,7 +149,7 @@ cmp -s "$OUT/README.md" "$OUT/source_code/README.md" && ok "ust duzey README.md 
   if command -v zip >/dev/null; then
     zip -qr "$ZIP" source_code README.md technical_report.pdf VIDEO_LINK.txt
   else
-    python3 - "$ZIP" <<'PY'
+    "$PY" - "$ZIP" <<'PY'
 import os, sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as z:
     for top in ("source_code", "README.md", "technical_report.pdf", "VIDEO_LINK.txt"):
@@ -155,10 +166,15 @@ ok "zip: $ZIP ($(du -h "$ZIP" | cut -f1))"
 
 echo; echo "##### 4. Zip'in denenmesi #####"
 DENEME=$(mktemp -d)
-python3 -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$ZIP" "$DENEME"
+"$PY" -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$ZIP" "$DENEME"
 ust=$(cd "$DENEME" && ls -1 | tr '\n' ' ')
 [ "$ust" = "README.md VIDEO_LINK.txt source_code technical_report.pdf " ] \
   && ok "ust duzey: $ust" || bad "ust duzey beklenenden farkli: $ust"
+if [ "$DENE" -eq 1 ] && ! { command -v make >/dev/null && command -v gcc >/dev/null; }; then
+  warn "make/gcc yok (or. Windows); zip'ten cikan kaynagin derlenmesi ve birim testleri atlandi."
+  warn "Bu adimi istege bagli olarak Pardus'ta zip'i acip 'make && tests/run-unit-tests.sh' ile deneyin."
+  DENE=0
+fi
 if [ "$DENE" -eq 1 ]; then
   if (cd "$DENEME/source_code" && make >/dev/null 2>&1); then ok "zip'ten cikan kaynak derlendi (make)"
   else bad "zip'ten cikan kaynak derlenemedi (make)"; fi
