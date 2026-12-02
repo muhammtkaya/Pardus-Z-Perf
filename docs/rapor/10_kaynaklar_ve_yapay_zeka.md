@@ -80,11 +80,10 @@ tamamı grup üyelerince incelenmiş ve anlaşılmıştır.
     seçimi, aç/kapat ile "asla dondurma"/"Çöz" denetimleri.
   - **Panel/menü pencerelerinin yönetime alınmaması** (`focus.py`, B-M19 ajan tarafı).
 
-**Taslak paragraf (rapora):**
-> Projede yapay zekâ araçlarından fikir araştırması, teknik analiz, belge hazırlama ve
-> kod yazımı için yararlanılmıştır. Yapay zekânın ürettiği kod değişiklikleri pull
-> request olarak sunulmuş ve Pardus üzerinde elle, birim ve uçtan uca testlerle
-> denendikten sonra birleştirilmiştir. Teknik iddialar birincil kaynaklarla
-> karşılaştırılmış, yapay zekânın önerdiği ve ölçümle çürütülen teşhisler de raporda
-> belirtilmiştir. Teslim edilen kodun tamamı grup üyelerince incelenmiş ve
-> anlaşılmıştır.
+Projede yapay zekâ araçlarından fikir araştırması, teknik analiz, belge hazırlama ve
+kod yazımı için yararlanılmıştır. Yapay zekânın ürettiği kod değişiklikleri pull
+request olarak sunulmuş ve Pardus üzerinde elle, birim ve uçtan uca testlerle
+denendikten sonra birleştirilmiştir. Teknik iddialar birincil kaynaklarla
+karşılaştırılmış, yapay zekânın önerdiği ve ölçümle çürütülen teşhisler de raporda
+belirtilmiştir. Teslim edilen kodun tamamı grup üyelerince incelenmiş ve
+anlaşılmıştır.
