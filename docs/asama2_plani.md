@@ -89,14 +89,9 @@ Pardus_Z_Performans.zip
 ├── technical_report.pdf
 └── VIDEO_LINK.txt
 ```
-Deponun kökünde, `main` güncel ve temizken (`git status` boş):
+Deponun kökünde, `main` güncel ve temizken betikle hazırlanır:
 ```bash
-rm -rf teslim && mkdir teslim
-git archive --format=tar --prefix=source_code/ HEAD | tar -x -C teslim
-cp README.md teslim/
-cp /yol/technical_report.pdf teslim/
-cp /yol/VIDEO_LINK.txt teslim/
-(cd teslim && zip -r ../Pardus_Z_Performans.zip .)
+./teslim-hazirla.sh --pdf docs/rapor/cikti/technical_report.pdf --video-link https://youtu.be/XXXXXXXX --sure "9 dk 30 sn"
 ```
-- `git archive` yalnızca depoya işlenmiş dosyaları alır; `build/`, ölçüm verisi ve `.deb` gibi izlenmeyen dosyalar otomatik olarak dışarıda kalır.
+Betik git durumunu, PDF'i ve video bağlantısını denetler; `git archive` ile yalnızca depoya işlenmiş dosyaları alır (`build/`, ölçüm verisi, `.deb` dışarıda kalır; eski taslak PDF ve ekip içi yapılacaklar listesi de dışlanır), zip'i boş bir klasöre açıp kaynağı derler ve birim testlerini çalıştırır. Çıktı: `Pardus_Z_Performans.zip` (git dışı).
 - **Son kontrol:** Zip'i boş bir klasöre açın ve README'deki kurulum adımlarını oradan deneyin.
