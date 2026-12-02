@@ -8,24 +8,8 @@
 
 Bağlantı `VIDEO_LINK.txt` dosyasına yazılır.
 
-**Hazırlık:**
-- **Kayıt:** OBS Studio ile ana bilgisayardan; sanal makine penceresi tam ekran. Sanal makine ölçüm ayarlarında (2 GB RAM).
-- **Paket:** Demodan önce `.deb` kurulu (K4).
-- **Baskı:** Masaüstünü kilitlemeden gerçek baskı üretmek için `pressure-e2e.sh`'deki yöntem kullanılır: stress-ng, `MemoryHigh` ile sınırlanmış bir scope'ta. Gerçek uygulamalarla da bir kez prova edilir.
-- **Prova:** Bir prova yapılır; süre tutulur.
-
-**Senaryo:**
-| Süre | Bölüm | Ekranda | Anlatan |
-|---|---|---|---|
-| 0:00–0:45 | Problem | Servis kapalıyken baskı altında sistemin takılması (yoklayıcı veya fare tepkisi) | Melih |
-| 0:45–1:45 | Çözüm ve katkı | Mimari şema (Şekil 1); "diğer araçlar ya yalnız zram açar ya süreç öldürür; biz önce sıkıştırıp donduruyoruz, kullanıcı dönünce çözüyoruz" | Furkan |
-| 1:45–2:30 | Kurulum | `sudo apt install ./zperf_0.1.0_amd64.deb`, `systemctl status zperfd`, `swapon --show` (zram), menüden arayüz | Melih |
-| 2:30–3:15 | Uygulamaların gruplanması | Firefox, LibreOffice ve Mousepad açılır; `systemd-cgls` veya `cat /proc/<pid>/cgroup` ile `user-1000.slice/zperf/app-*` gösterilir | Furkan |
-| 3:15–6:00 | **Ana senaryo** | Ön planda video; arka planda LibreOffice (kaydedilmemiş metin) ve sekmeler; baskı başlar. Arayüzde kademe yükselir, arka plandaki uygulama sıkıştırılır, sonra "donuk" olur, bildirim gelir; ön plandaki video akmaya devam eder. Yan pencerede `journalctl -fu zperfd` | Melih anlatır, Furkan günlüğü açıklar |
-| 6:00–6:45 | Geri dönüş | LibreOffice'e geçilir: çözülür, metin yerinde; hiçbir uygulama öldürülmedi | Furkan |
-| 6:45–7:30 | Güvenlik | Profil değiştirme (polkit, şifresiz, etkin oturum); "asla dondurma" düğmesi; servis durdurulunca hiçbir uygulama donuk kalmıyor ve uygulamalar oturuma dönüyor | Melih |
-| 7:30–8:45 | Sonuçlar | Uçtan uca test zaman serisi (Şekil 3), A–D tablosu ve grafikleri; hedefler tuttu mu, maliyet | Melih |
-| 8:45–9:30 | Kısıtlar ve kapanış | README "Bilinen kısıtlar"; gelecek çalışmalar | Furkan |
+**Çekim senaryosu:** Hazırlık, sahne sahne ekranda yapılacaklar ve konuşma metinleri,
+sorun çıkarsa yapılacaklar: [video_senaryosu.md](video_senaryosu.md).
 
 **Yükleme:**
 - YouTube'a "liste dışı" (unlisted) yüklenir; bağlantı çıkış yapılmış bir tarayıcıda denenir.
