@@ -20,7 +20,7 @@ test edilmiştir:
 ## 9.2 Bilinen hatalar ve kısıtlar
 
 Temel işlevlerde bilinen açık bir hata yoktur: geliştirme ve testlerde ortaya çıkan
-bulgular (B-M01–B-M21) düzeltilmiş ve izlenebilir biçimde [bulgular.md](../bulgular.md)'de
+bulgular (B-M01–B-M24) düzeltilmiş ya da aşağıda kısıt olarak belirtilmiş ve izlenebilir biçimde [bulgular.md](../bulgular.md)'de
 kaydedilmiştir. Aşağıdakiler bir hatadan çok, mevcut sürümün **tasarım ve ortam
 kısıtlarıdır:**
 
@@ -34,6 +34,13 @@ kısıtlarıdır:**
 - **Ayarlar kalıcı değil:** "Asla dondurma" işaretleri ve profil seçimi servisin
   belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için
   `ZPERF_PROTECT` kullanılır.
+- **Bir uygulama iki adla görünebilir (B-M23):** Uygulama adı pencere sınıfından gelir.
+  LibreOffice'in başlangıç penceresi `soffice`, Writer penceresi `libreoffice-writer`
+  adını taşır; süreç ikinci gruba taşınır ve ilki boş kalır. Gerçek grup doğru
+  yönetilir, ama arayüzde iki satır görünür.
+- **Paket derleme bayrakları (B-M25):** `.deb` paketi `-O2` ve sertleştirme bayrakları
+  olmadan derleniyor; ölçümler `make` ile (`-O2`) derlenen ikiliyle yapıldı. İşlev
+  etkilenmiyor (temiz kurulum testi geçti).
 - **Ses çalan uygulama korunmaz:** Öneride yer alan "ses çalan uygulamayı dondurmama"
   özelliği kaldırıldı (Bölüm 3.4). Arka planda müzik veya video oynatan bir uygulama
   baskı altında dondurulabilir ve sesi kesilir; kullanıcı ona döndüğünde hemen çözülür.
