@@ -3,7 +3,10 @@
 [Unit]
 Description=Pardus Z-Performans bellek yoneticisi (zperfd)
 Documentation=https://github.com/muhammtkaya/Pardus-Z-Perf
-After=multi-user.target
+# Bilerek "After=multi-user.target" YOK (B-M22): o satir servisi acilistaki tum
+# islerin bitmesine bagliyordu; baska bir servis takilinca zperfd hic baslamiyordu.
+# Servis yalniz /sys, /proc ve dosya sistemlerine ihtiyac duyar; varsayilan
+# bagimliliklar (sysinit.target, basic.target) bunlari zaten saglar.
 
 [Service]
 Type=simple
