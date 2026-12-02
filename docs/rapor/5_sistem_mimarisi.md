@@ -7,7 +7,7 @@ Sistem üç süreçten oluşur:
 - **`zperfd` (C, root, systemd servisi):** Çekirdek arayüzlerine erişen çekirdek
   bileşen. Alt modülleri: `psi` (baskı izleme), `zram` (aygıt kurulumu/sökme),
   `cgroup` (taşıma, dondurma, reclaim), `policy` (kademe kararları, kurban seçimi),
-  `applist` (yönetilen uygulama kaydı, LRU), `profile` (çalışma zamanı ayarları),
+  `applist` (yönetilen uygulama kaydı), `profile` (çalışma zamanı ayarları),
   `ipc` (soket sunucusu).
 - **`zperf-agent` (Python, kullanıcı oturumu):** libwnck ile odaktaki pencereyi ve
   PID'i izler, her odak değişimini servise bildirir; servisten gelen dondurma/çözme
@@ -16,10 +16,7 @@ Sistem üç süreçten oluşur:
   yönetilen uygulamaları gösterir; profil seçimi, aç/kapat, "asla dondurma" ve "Çöz"
   işlemlerini sunar.
 
-**Şekil 1** bileşenleri ve çekirdek arayüzlerini gösterir (Aşama 1 önerisindeki
-mimari şema `main` dalına göre güncellenmiştir). Şema kaynağı Mermaid olarak
-[`sekil/sekil1_mimari.mmd`](sekil/sekil1_mimari.mmd) dosyasındadır; rapora eklemek için
-<https://mermaid.live> veya draw.io'da açılıp `sekil1_mimari.png` olarak dışa aktarılır.
+**Şekil 1** bileşenleri ve eriştikleri çekirdek arayüzlerini gösterir.
 
 <!-- Raporda bu kod bloğu yerine render edilmiş sekil1_mimari.png konur. -->
 ```mermaid
@@ -45,7 +42,7 @@ flowchart TB
       CG["cgroup<br/>taşıma/freeze/reclaim"]
       ZR["zram<br/>aygıt kurulum/sökme"]
       PSIM["psi"]
-      AL["applist (LRU)"]
+      AL["applist"]
       PR["profile"]
     end
   end
@@ -75,56 +72,58 @@ flowchart TB
   ZR --> KZR
 ```
 
+**Şekil 1.** Sistem mimarisi. Kullanıcı oturumundaki ajan ve arayüz, tek satırlık
+JSON ile Unix soketi üzerinden root servise bağlanır; servis tek thread'li bir `epoll`
+döngüsüyle PSI, sinyal, zamanlayıcı ve soket olaylarını birlikte bekler ve çekirdek
+arayüzlerine (cgroup, zram, /proc) erişir.
+
 ## 5.2 Bileşenler arası ilişki
 
-```
-Kullanıcı oturumu (normal kullanıcı)
-  zperf-gui (durum, profiller)        zperf-agent (odaktaki pencere, libwnck)
-        │                                   │
-        └──────── /run/zperf.sock (satır JSON, SO_PEERCRED + polkit) ────────┘
-                                   │
-  zperfd (C, root, systemd)
-   PSI izleyici · Politika motoru · cgroup yöneticisi · zram yapılandırıcı
-        │                 │                │                  │
-  Linux çekirdeği
-   /proc/pressure/memory   /sys/fs/cgroup/.../ (freeze, reclaim)   /sys/block/zram0
-```
+İstemciler (ajan ve arayüz) ile servis **aynı bağlantıdan** hem komut gönderir hem
+servisin ittiği olayları (`frozen`/`thawed`) okur. Odak ajanı odak değişimlerini,
+arayüz ise kullanıcı komutlarını (profil, aç/kapat, "asla dondurma", "Çöz") gönderir;
+servis durum ve olay yanıtlarını geri yazar.
 
-İstemciler ve servis **aynı bağlantıdan** hem komut gönderir hem servisin ittiği
-olayları (`frozen`/`thawed`) okur; bu yüzden istemci satır satır okumalı ve durum
-yanıtını olay satırlarından ayırmalıdır (`ZperfClient.get_status`).
+## 5.3 Uygulamaların gruplanması
 
-## 5.3 Uygulamaların gruplanması (Şekil 2)
-
-XFCE / X11 oturumunda tüm uygulamalar başlangıçta oturumun tek cgroup'unda
-(`session-N.scope`) çalışır. Tek bir uygulamayı dondurabilmek için servis, odak
-bilgisinden gelen PID'in süreç ağacını **kullanıcının kendi dilimi altındaki** bir
-alt ağaca (`user.slice/user-<uid>.slice/zperf/app-<ad>`) taşır.
-
-Bu yerleşim, geliştirme sırasında bir bulgunun (B-M11) sonucudur: cgroup yolu yalnızca
-kaynak denetimi değil, **oturum ve kimlik bilgisi** de taşır. Uygulamalar kök düzeydeki
-bir dilime taşındığında logind/polkit oturumu bulamıyor, ayar komutları reddediliyordu.
-Çözüm, uygulamaları kullanıcının kendi dilimi altında yönetmek ve bırakırken eski
-yerlerine geri koymaktır.
+XFCE / X11 oturumunda tüm uygulamalar başlangıçta oturumun tek cgroup'unda çalışır.
+Tek bir uygulamayı ayrı ölçüp dondurabilmek için servis, odak bilgisinden gelen
+sürecin ağacını **kullanıcının kendi dilimi altındaki** bir gruba
+(`user.slice/user-<uid>.slice/zperf/app-<ad>`) taşır; uygulama bırakılırken eski
+oturum grubuna geri konur. Bu yerleşimin önemi Bölüm 6.2'de anlatılmıştır: cgroup
+yolu oturum ve kimlik bilgisi de taşıdığı için, uygulamalar kullanıcının kendi dilimi
+dışına taşınmamalıdır.
 
 Çok süreçli uygulamalar (tarayıcılar) tek birim olarak ele alınır; sekme bazında
-yönetim kapsam dışıdır. Servis kapanırken veya çökerken donmuş uygulama kalmaması için
-çıkışta tüm cgroup'lar çözülür; systemd, `ExecStopPost` ile `zperfd --cleanup`'ı
-çalıştırarak `SIGKILL`/çökme durumunda da temizliği garanti eder.
-
-**Şekil 2**, uygulamanın cgroup yerleşimini B-M11 düzeltmesinden önce (kök düzeyde
-`zperf.slice`, oturumdan kopuk) ve sonra (`user-<uid>.slice/zperf/app-<ad>`, oturum
-içinde) karşılaştırır. "Önce" durumu B-M11 ile düzeldiği için artık üretilemez ve
-şematik çizilmiştir; "sonra" durumu ölçüm makinesinde 2.12.2026'da alınan canlı
-`systemd-cgls` çıktısıdır.
+yönetim kapsam dışıdır. **Şekil 2**, uygulamanın cgroup yerleşimini ilk (hatalı,
+oturumdan kopuk) tasarımla düzeltilmiş hâlini karşılaştırır.
 
 ![Şekil 2](sekil/sekil2_cgroup.png)
 
 **Şekil 2.** Uygulamaların cgroup yerleşimi. (a) İlk tasarımda uygulamalar kök
-düzeydeki `zperf.slice`'a taşınıyor ve kullanıcının oturumundan kopuyordu. (b)
-Düzeltmeden sonra uygulamalar kullanıcının kendi dilimi altında,
-`user-1000.slice/zperf/app-<ad>` gruplarında yönetiliyor; masaüstü süreçleri, panel
-eklentileri (B-M19) ve odak ajanı oturumun kendi grubunda (`session-2.scope`) kalıyor.
-Çıktı yalnızca kısaltıldı; kısaltılan yerler "…" ile belirtildi. LibreOffice'in
-grubunun `app-libreoffice-startcenter` adını taşıması, uygulama adının o an odaktaki
-pencerenin sınıfından gelmesindendir (B-M23).
+düzeydeki bir dilime taşınıyor ve kullanıcının oturumundan kopuyordu. (b) Düzeltmeden
+sonra uygulamalar kullanıcının kendi dilimi altında (`user-1000.slice/zperf/app-<ad>`)
+yönetiliyor; masaüstü süreçleri, panel eklentileri ve odak ajanı oturumun kendi
+grubunda (`session-N.scope`) kalıyor. (b), ölçüm makinesinde alınan canlı
+`systemd-cgls` çıktısıdır; kısaltılan yerler "…" ile belirtilmiştir.
+
+## 5.4 Arka planda çalışma (yaşam döngüsü)
+
+Sistem, kullanıcının elle bir şey açmasını veya baskı anında müdahale etmesini
+gerektirmez; her üç bileşen de kendiliğinden, farklı zamanlarda başlar:
+
+- **`zperfd`**, bilgisayar her açıldığında (systemd servisi, `multi-user.target`),
+  oturum açılmadan önce root olarak başlar; zram'i kurar ve PSI'yi sürekli izler.
+- **`zperf-agent`**, kullanıcı oturum açtığında (masaüstü autostart kaydı) penceresiz
+  başlar ve odaktaki uygulamayı servise bildirir.
+- **`zperf-gui`** yalnızca kullanıcı menüden açarsa çalışır; izleme ve ayar içindir.
+  Koruma, arayüz hiç açılmasa da işler.
+
+Çalışma zamanında akış tümüyle otomatiktir: servis arka planda baskıyı izlerken ajan
+odağı güncel tutar; baskı yükselince servis kademe 1 ve 2'yi uygular ve odaktaki
+uygulamayı korur; kullanıcı donmuş bir uygulamaya döndüğünde ajan yeni odağı bildirir
+ve servis onu anında çözer. Servis çökerse systemd onu yeniden başlatır
+(`Restart=on-failure`); kapanışta kalan donmuş uygulamalar çözülür ve süreçler eski
+oturum gruplarına geri konur. Kurulumda servisi açılışta başlatmak tek seferlik bir
+işlemdir (`sudo systemctl enable --now zperfd`); sonrasında her yeniden başlatmada
+otomatik gelir.

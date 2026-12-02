@@ -122,6 +122,16 @@ Servis çekirdek arayüzlerine eriştiği için **root** gerektirir:
 ```sh
 sudo ./build/zperfd --debug
 ```
+
+> **Önce derleyin.** Test betikleri (`tests/load/pressure-e2e.sh` dâhil) ve
+> `sudo ./build/zperfd`, önceden derlenmiş `build/` ikilisini kullanır; kendileri
+> derlemez. Kaynakta değişiklik yaptıktan veya yeni bir sürüm çektikten sonra
+> teste ya da demoya başlamadan önce **mutlaka `make` çalıştırın** — yoksa bayat
+> bir ikili çalışır ve davranış kaynakla uyuşmaz. Kurulu servisi kullanıyorsanız
+> güncel ikiliyi kurup servisi yeniden başlatın:
+> ```sh
+> make && sudo make install && sudo systemctl restart zperfd
+> ```
 Ayrı terminallerde, **normal kullanıcı** olarak ajan ve arayüz:
 ```sh
 python3 src/agent/main.py
@@ -166,6 +176,14 @@ Environment=ZPERF_PROTECT=xfce4-terminal
 ```
 
 ## Kullanım
+
+**Arka planda çalışma.** Kullanıcı elle bir şey açmaz ve baskı anında bir şey yapmaz:
+- `zperfd` (root servis) **her açılışta** otomatik başlar (oturumdan önce) ve PSI'yi sürekli izler.
+- `zperf-agent` **her oturum açılışında** penceresiz başlar ve odaktaki uygulamayı servise bildirir.
+- `zperf-gui` yalnızca **izleme/ayar için**, menüden isteğe bağlı açılır; koruma, arayüz hiç açılmasa da çalışır.
+
+Baskı yükselince servis kendiliğinden müdahale eder (önce soğuk sayfaları sıkıştırır, sürerse arka plandaki bir uygulamayı dondurur); donmuş uygulamaya dönüldüğünde anında çözülür. Servisi açılışta başlatmak tek seferliktir: `sudo systemctl enable --now zperfd`.
+
 **Nasıl çalışır:**
 1. **Gruplama:** Ajan, odaktaki pencereyi servise bildirir. Servis her uygulamayı ilk odakta kendi cgroup'una alır (`user-<uid>.slice/zperf/app-<ad>`). Uygulama kapatılıp yeniden açılırsa yeni süreç de aynı gruba alınır. Panel, masaüstü ve açılır menü pencereleri uygulama sayılmaz.
 2. **Kademe 1:** Bellek baskısı (PSI) yükselince odakta olmayan uygulamaların soğuk sayfaları zram'e sıkıştırılır.

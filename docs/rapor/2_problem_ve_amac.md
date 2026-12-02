@@ -13,25 +13,20 @@ kapatacağını kullanıcıya sormaz.
 Teknik bilgisi olmayan öğretmen, öğrenci ve memurların bugün yaptığı tek şey
 cihazı güç düğmesinden kapatıp açmaktır; kaydedilmemiş iş kaybolur.
 
-**Ön inceleme bulguları** (temiz bir Pardus 25.2 XFCE kurulumunda, 2.12.2026'da
-`/proc/swaps`, `lsmod`, `/proc/sys/vm/swappiness` ve `dpkg -l` ile doğrulandı):
-- Varsayılan kurulumda **zram kapalıdır**; sistem diskteki takas bölümünü kullanır
-  (`vm.swappiness=60`). Yani bellek dolduğunda doğrudan yavaş diske takas yapılır.
-- PSI'ya bakan bir OOM önleyici de çalışmaz: `systemd-oomd` kapalıdır, `earlyoom` veya
-  `nohang` kurulu değildir. Bellek tükenince yalnızca çekirdeğin OOM öldürücüsü kalır.
-- Sistem yöneticileri `zram-tools` gibi bir paketi elle kurabilir, ancak bu
-  paketler yalnızca açılışta sabit boyutlu bir zram takası oluşturur; **hangi
-  uygulamanın belleğinin ne zaman sıkıştırılacağına karar vermezler.**
-- XFCE oturumunda tüm uygulamalar oturumun tek cgroup'unda çalışır; bu yüzden
-  tek bir uygulamayı ayrı yönetmek için önce onu kendi cgroup'una ayırmak gerekir.
+Temiz bir Pardus 25.2 kurulumunda durumu inceledik: varsayılan kurulumda **zram
+kapalıdır** (sistem doğrudan yavaş diske takas yapar) ve PSI'ya bakan bir OOM önleyici
+çalışmaz. Yönetici `zram-tools` gibi bir paketi elle kurabilir, ama bu paketler
+yalnızca açılışta sabit boyutlu bir zram kurar; **hangi uygulamanın belleğinin ne
+zaman sıkıştırılacağına karar vermezler.** Ayrıca XFCE oturumunda tüm uygulamalar tek
+cgroup'ta çalıştığı için, tek bir uygulamayı ayrı yönetmek ancak onu kendi cgroup'una
+ayırmakla mümkündür.
 
-**Bu durumun somut bedeli (kendi ölçümlerimiz).** Varsayılan yapılandırmayla
-(disk takası, zram yok; 2 GB RAM'li sanal makine) 1800 MB ek bellek yükü altında,
-ön plandaki uygulama 120 sn'lik ölçüm boyunca toplam ortalama **316 sn** takıldı;
-en uzun tek takılma ortalama **279 sn (~4,5 dk)** sürdü. Çekirdek hiçbir süreci
-öldürmedi (OOM yok); yani sistem çökmedi ama dakikalarca yanıtsız kaldı. Bu, yukarıda
-"çökmez ama dakikalarca tepkisiz kalır" denen durumu doğrudan doğrular (ayrıntı:
-Bölüm 7.4; ölçüm ortamı Bölüm 7.1, geçerlilik tehditleri Bölüm 7.6).
+**Bu durumun somut bedeli (kendi ölçümlerimiz).** Varsayılan yapılandırmayla (disk
+takası, zram yok; 2 GB RAM'li makine) 1800 MB ek bellek yükü altında, ön plandaki
+uygulama 120 sn'lik ölçüm boyunca toplam ortalama **316 sn** takıldı; en uzun tek
+takılma ortalama **279 sn (~4,5 dk)** sürdü. Çekirdek hiçbir süreci öldürmedi; yani
+sistem çökmedi ama dakikalarca yanıtsız kaldı — "çökmez ama dakikalarca tepkisiz
+kalır" durumunun doğrudan kanıtı (ayrıntı: Bölüm 7).
 
 ## 2.2 Hedef kullanıcılar
 

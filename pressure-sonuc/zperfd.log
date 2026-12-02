@@ -1,0 +1,125 @@
+<6>[  0.000] zperfd baslatiliyor.
+<6>[  0.000] Bellek kilitlendi (mlockall).
+<6>[  0.000] cgroup tabani: uygulamalar sahiplerinin dilimi altinda (user-<uid>.slice/zperf/app-<ad>)
+<6>[  0.000] Aktif profil: Dengeli
+Setting up swapspace version 1, size = 15,3 GiB (16454094848 bytes)
+no label, UUID=3c8bbf50-ef63-4e9a-9b8e-31241c53e3e0
+<6>[  0.026] zram hazir: /dev/zram0, boyut=16454098900 bayt, algoritma=lz4, oncelik=100
+<6>[  0.027] PSI tetikleyici kaydedildi (kademe 1): some 50000 1000000
+<6>[  0.027] PSI tetikleyici kaydedildi (kademe 2): full 50000 1000000
+<6>[  0.027] IPC soketi hazir: /run/zperf.sock
+<6>[  0.027] Baski izleme ve politika motoru aktif.
+<6>[  0.027] Baslangic durumu | some=0.00% full=0.00% -> KADEME 0
+<7>[  0.141] IPC baglanti: uid=0 pid=13502
+<7>[  0.173] IPC baglanti: uid=1000 pid=13510
+<4>[  0.173] IPC 'focus' reddedildi (uid=1000 pid=13510): pid-yetkisi-yok
+<7>[  0.259] IPC baglanti: uid=1000 pid=13517
+<6>[  0.269] polkit org.pardus.zperf.manage (uid=1000 pid=13517): izin verildi
+<6>[  0.269] Profil degisti: Ofis
+<7>[  0.300] IPC baglanti: uid=0 pid=13525
+<6>[  0.300] Profil degisti: Dengeli
+<7>[  0.334] IPC baglanti: uid=0 pid=13530
+<6>[  0.335] IPC odak bildirimi: appa (pid 13527)
+<7>[  0.335] app-appa cgroup'u: /sys/fs/cgroup/user.slice/user-1000.slice/zperf/app-appa (eski yer: /user.slice/user-1000.slice/user@1000.service/app.slice/app-com.microsoft.VSCode-5053.scope)
+<6>[  0.377] Yonetime alindi: appa (pid 13527, 1 surec tasindi)
+<7>[  0.897] IPC baglanti: uid=0 pid=13536
+<6>[  0.897] IPC odak bildirimi: appb (pid 13535)
+<7>[  0.897] app-appb cgroup'u: /sys/fs/cgroup/user.slice/user-1000.slice/zperf/app-appb (eski yer: /user.slice/user-1000.slice/user@1000.service/app.slice/app-com.microsoft.VSCode-5053.scope)
+<6>[  0.929] Yonetime alindi: appb (pid 13535, 1 surec tasindi)
+<6>[  5.027] Periyodik durum | some=0.00% full=0.00% -> KADEME 0
+<6>[  6.177] >> BASKI OLAYI (full tetikleyici uyandirdi)
+<6>[  6.178]    deger | some=0.00% full=0.00% -> KADEME 0
+<6>[  7.222] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[  7.222]    deger | some=0.00% full=0.00% -> KADEME 0
+<6>[  8.313] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[  8.314]    deger | some=5.61% full=5.61% -> KADEME 2
+<6>[  8.347] app-appa donduruldu
+<6>[  8.347] Kademe 2: appa sikistirildi ve donduruldu
+<6>[  9.313] >> BASKI OLAYI (full tetikleyici; son 11 uyanis birlestirildi)
+<6>[  9.314]    deger | some=5.61% full=5.61% -> KADEME 2
+<6>[ 10.027] Periyodik durum | some=8.76% full=8.76% -> KADEME 2
+<7>[ 10.027] Periyodik coz ertelendi (kademe 2)
+<6>[ 14.309] >> BASKI OLAYI (full tetikleyici; son 9 uyanis birlestirildi)
+<6>[ 14.310]    deger | some=11.47% full=11.47% -> KADEME 2
+<6>[ 15.027] Periyodik durum | some=11.47% full=11.47% -> KADEME 2
+<7>[ 15.027] Periyodik coz ertelendi (kademe 2)
+<6>[ 15.333] >> BASKI OLAYI (full tetikleyici; son 15 uyanis birlestirildi)
+<6>[ 15.334]    deger | some=11.47% full=11.47% -> KADEME 2
+<6>[ 16.337] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 16.338]    deger | some=15.01% full=15.01% -> KADEME 2
+<6>[ 17.437] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 17.438]    deger | some=15.01% full=15.01% -> KADEME 2
+<6>[ 18.534] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 18.534]    deger | some=18.45% full=18.45% -> KADEME 2
+<6>[ 19.638] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 19.638]    deger | some=18.45% full=18.45% -> KADEME 2
+<6>[ 20.027] Periyodik durum | some=21.45% full=21.45% -> KADEME 2
+<7>[ 20.027] Periyodik coz ertelendi (kademe 2)
+<6>[ 20.645] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 20.646]    deger | some=21.45% full=21.45% -> KADEME 2
+<6>[ 21.737] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 21.738]    deger | some=21.45% full=21.45% -> KADEME 2
+<6>[ 22.837] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 22.838]    deger | some=26.44% full=26.44% -> KADEME 2
+<6>[ 23.849] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 23.849]    deger | some=26.44% full=26.44% -> KADEME 2
+<6>[ 24.961] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 24.962]    deger | some=29.62% full=29.62% -> KADEME 2
+<6>[ 25.027] Periyodik durum | some=29.62% full=29.62% -> KADEME 2
+<7>[ 25.027] Periyodik coz ertelendi (kademe 2)
+<6>[ 25.977] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 25.978]    deger | some=29.62% full=29.62% -> KADEME 2
+<6>[ 26.985] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 26.986]    deger | some=32.04% full=32.04% -> KADEME 2
+<6>[ 27.989] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 27.990]    deger | some=32.04% full=32.04% -> KADEME 2
+<6>[ 28.997] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 28.998]    deger | some=33.85% full=33.85% -> KADEME 2
+<6>[ 29.997] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 29.998]    deger | some=33.85% full=33.85% -> KADEME 2
+<6>[ 30.027] Periyodik durum | some=36.05% full=36.05% -> KADEME 2
+<7>[ 30.027] Periyodik coz ertelendi (kademe 2)
+<6>[ 31.081] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 31.082]    deger | some=36.05% full=36.05% -> KADEME 2
+<6>[ 32.105] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 32.105]    deger | some=36.76% full=36.76% -> KADEME 2
+<6>[ 33.181] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 33.182]    deger | some=36.76% full=36.76% -> KADEME 2
+<6>[ 34.257] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 34.258]    deger | some=36.08% full=36.08% -> KADEME 2
+<6>[ 35.027] Periyodik durum | some=36.08% full=36.08% -> KADEME 2
+<7>[ 35.027] Periyodik coz ertelendi (kademe 2)
+<6>[ 35.361] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 35.362]    deger | some=36.08% full=36.08% -> KADEME 2
+<6>[ 36.450] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 36.450]    deger | some=36.97% full=36.97% -> KADEME 2
+<6>[ 37.461] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 37.462]    deger | some=36.97% full=36.97% -> KADEME 2
+<6>[ 38.565] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 38.566]    deger | some=38.24% full=38.06% -> KADEME 2
+<6>[ 39.573] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 39.574]    deger | some=38.24% full=38.06% -> KADEME 2
+<6>[ 40.027] Periyodik durum | some=39.83% full=39.68% -> KADEME 2
+<7>[ 40.027] Periyodik coz ertelendi (kademe 2)
+<6>[ 40.577] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 40.578]    deger | some=39.83% full=39.68% -> KADEME 2
+<6>[ 41.585] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 41.586]    deger | some=39.83% full=39.68% -> KADEME 2
+<6>[ 42.681] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 42.682]    deger | some=40.40% full=40.28% -> KADEME 2
+<6>[ 43.682] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 43.682]    deger | some=40.40% full=40.28% -> KADEME 2
+<6>[ 44.785] >> BASKI OLAYI (full tetikleyici; son 19 uyanis birlestirildi)
+<6>[ 44.786]    deger | some=42.14% full=42.04% -> KADEME 2
+<6>[ 45.027] Periyodik durum | some=42.14% full=42.04% -> KADEME 2
+<7>[ 45.027] Periyodik coz ertelendi (kademe 2)
+<6>[ 45.786] >> BASKI OLAYI (full tetikleyici; son 17 uyanis birlestirildi)
+<6>[ 45.786]    deger | some=42.14% full=42.04% -> KADEME 2
+<6>[ 49.058] Sinyal alindi (2); kapaniyor.
+<6>[ 49.058] Temizlik yapiliyor.
+<4>[ 49.094] /sys/fs/cgroup/user.slice/user-1000.slice/zperf/app-appa: 1 surec /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-com.microsoft.VSCode-5053.scope/cgroup.procs yerine tasinamadi
+<7>[ 49.094] app-appa birakildi
+<7>[ 49.094] app-appb birakildi
+<6>[ 49.094] Tum uygulama cgroup'lari cozuldu ve temizlendi.
+<6>[ 49.310] zram0 sokuldu.
+<6>[ 49.310] zperfd durdu.
