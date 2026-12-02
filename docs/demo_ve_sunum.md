@@ -1,5 +1,37 @@
 # Demo Videosu ve Sözlü Sunum
 
+## 0. Demoda yapılacaklar (öneri)
+
+Hem video çekimi hem canlı sunum için pratik kontrol listesi. Sahne sahne ayrıntı:
+[video_senaryosu.md](video_senaryosu.md).
+
+**Çekimden/sunumdan önce (hazırlık):**
+- [ ] **Güncel ikiliyle çalış:** `make && sudo make install && sudo systemctl restart zperfd`. (Bayat `build/` ikilisiyle çekim yapılırsa davranış kaynakla uyuşmaz; bir kez bu tuzağa düştük.)
+- [ ] **Normal bir terminalden** çalıştır (editörün gömülü terminalinden değil); cgroup/oturum karışıklığı olmasın.
+- [ ] Ortam: düşük RAM (ör. 2 GB VM); `zperfd` ve `zperf-agent` çalışıyor, `zperf-gui` açık.
+- [ ] **Baskıyı `MemoryHigh`-scope'lu `stress-ng` ile üret** ki masaüstü kilitlenmesin:
+      `systemd-run --scope -p MemoryHigh=400M stress-ng --vm 2 --vm-bytes 2G --timeout 40s`
+- [ ] **Yedek hazır bulundur:** `sudo tests/load/pressure-e2e.sh` → `SONUC: GECTI` çıktısı/logu. Canlı demo bozulursa buna veya önceden çekilmiş videoya geç.
+
+**Demoda gösterilecekler (gerçek senaryo, sırayla):**
+1. Başlangıç: GUI'de baskı düşük. Gerçek uygulamalar aç (tarayıcıda video + LibreOffice + PDF), videoyu ön planda bırak.
+2. Baskıyı üret → GUI'de baskı/kademe yükselir.
+3. **Kademe 1:** arka plandaki uygulamaların belleği düşer (soğuk sayfalar zram'e), ön plandaki video akmaya devam eder.
+4. **Kademe 2:** arka plandaki bir uygulama donar (GUI "donduruldu" gösterir); **ön plandaki korunur.**
+5. Donmuş uygulamaya geç → **anında çözülür** (~1–2 sn).
+6. "Asla dondurma" ve "Çöz" düğmelerini göster.
+7. Kapanış: **hiçbir uygulama kapanmadı (OOM yok), iş kaybı yok.**
+
+**Vurgulanacak ana mesajlar:**
+- Kullanıcı elle bir şey açmaz; sistem açılışta kendiliğinden devrededir.
+- Çekirdeğin OOM killer'ının aksine hiçbir uygulama öldürülmez.
+- Dersteki kavramlar: bellek baskısı (PSI), sayfa değiştirme/LRU (kurban seçimi), takas (zram), thrashing'e çözüm olarak askıya alma (dondurma).
+
+**Kaçınılacaklar:**
+- Baskıyı scope'suz üretmek (tüm masaüstü kilitlenir, kayıt bozulur).
+- Bayat ikiliyle çekim.
+- 8–10 dakikayı aşmak; sadece slayt göstermek (yazılımın çalışması görünmeli).
+
 ## 1. Video (8–10 dakika)
 **Aşama 2 şartları:**
 - Yazılımın çalışması gösterilmeli; yalnızca slayt olmamalı.
