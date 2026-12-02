@@ -31,8 +31,19 @@ run test_psi_parse "$ROOT/tests/unit/test_psi_parse.c" "$S/psi.c" "$S/util.c" "$
 run test_applist   "$ROOT/tests/unit/test_applist.c"   "$S/applist.c" "$S/util.c" "$S/log.c"
 run test_ipc       "$ROOT/tests/unit/test_ipc.c"       "$S/ipc.c" "$S/util.c" "$S/log.c"
 run test_cgroup_path "$ROOT/tests/unit/test_cgroup_path.c" "$S/cgroup.c" "$S/util.c" "$S/log.c"
-run test_cgroup    "$ROOT/tests/unit/test_cgroup.c"    "$S/cgroup.c" "$S/zram.c" "$S/util.c" "$S/log.c"
-run test_policy    "$ROOT/tests/unit/test_policy.c"    "$S/policy.c" "$S/applist.c" "$S/cgroup.c" "$S/profile.c" "$S/util.c" "$S/log.c"
+# B-M24: test_cgroup/test_policy zperf/ altindaki TUM uygulama gruplarini kurup
+# temizler; kurulu servis calisirken onun gruplarini da siler. Root olarak ve
+# servis calisirken bu iki testi calistirma (pressure-e2e.sh ile ayni kural).
+if [ "$(id -u)" -eq 0 ] && pgrep -x zperfd >/dev/null 2>&1; then
+  echo "=== test_cgroup, test_policy ==="
+  echo "  (atlandi: zperfd calisiyor; bu testler servisin uygulama gruplarini temizler."
+  echo "   Once: sudo systemctl stop zperfd   Sonra: sudo systemctl start zperfd)"
+  echo ""
+  skip=$((skip+2))
+else
+  run test_cgroup    "$ROOT/tests/unit/test_cgroup.c"    "$S/cgroup.c" "$S/zram.c" "$S/util.c" "$S/log.c"
+  run test_policy    "$ROOT/tests/unit/test_policy.c"    "$S/policy.c" "$S/applist.c" "$S/cgroup.c" "$S/profile.c" "$S/util.c" "$S/log.c"
+fi
 
 echo "SONUC: $pass gecti, $fail kaldi, $skip atlandi"
 [ $fail -eq 0 ]
