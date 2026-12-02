@@ -50,11 +50,16 @@ tutar. Her kalan işin yanında hangi rapor bölümünü beslediği ve önerilen
 
 ## 2. Demoya/teslime kadar yapılacaklar
 
-### A. Kod: derleme + test (Pardus) — **önce bu** · Sorumlu: Melih
-- [ ] `make clean && make` (audio kaldırma sonrası temiz derleme)
-- [ ] `tests/run-unit-tests.sh` ve `sudo tests/run-unit-tests.sh` geçiyor
-- [ ] `sudo tests/load/pressure-e2e.sh` → `SONUC: GECTI`
-- [ ] Ses çalan uygulamanın da artık dondurulabildiği elle doğrulandı (davranış değişti)
+### A. Kod: derleme + test (Pardus) — **yapıldı (2 Aralık)** · Sorumlu: Melih
+Pardus 25.2 sanal makinesinde, `main` = `00becfd` (PR #19) üzerinde:
+- [x] `make clean && make`: 10 dosya derlendi, uyarı yok; `audio.o` yok
+- [x] `sudo tests/run-unit-tests.sh`: **6 geçti, 0 kaldı, 0 atlandı**
+- [x] `sudo tests/load/pressure-e2e.sh` → **`SONUC: GECTI`** (ajan test süresince
+  duraklatıldı; A 3. sn'de donduruldu, 300 → 85 MB; odaktaki B hiç dondurulmadı;
+  kapanışta donmuş cgroup, zram ve soket kalmadı)
+- [x] Yeni sürüm kuruldu (`sudo make install`), servis yeniden başlatıldı: `active`
+- [ ] Ses çalan uygulamanın da artık dondurulabildiği elle doğrulanacak (davranış
+  değişti; demo provasında arka planda müzik çalan bir pencereyle denenebilir)
 
 ### B. K4 — temiz Pardus kurulum testi (en kritik; çok şeyi besler) · Sorumlu: Melih
 `docs/k4_kontrol.md` izlenecek. Beslediği rapor alanları:
