@@ -67,7 +67,7 @@ Pardus 25.2 sanal makinesinde, `main` = `00becfd` (PR #19) üzerinde:
 - [x] `systemd-cgls` çıktısı (ölçüm makinesinde alındı) → **Şekil 2** (`sekil2_cgroup.png`)
 - [x] Çekirdek sürümü, VirtualBox sürümü, ana bilgisayar özellikleri → **Bölüm 7.1**
 - [x] **H4 kronometre** ölçümü: 1,58 / 1,91 / 2,01 sn → **Bölüm 7.4**
-- [ ] `tests/test_agent_ipc.py` çalıştırma sonucu → **Bölüm 7.2**
+- [x] `tests/test_agent_ipc.py`: PASS (2.12) → **Bölüm 7.2**
 - [ ] Lisansların `/usr/share/doc/<paket>/copyright` ile teyidi → **Bölüm 10.1**
 - [x] README'yi izleyerek kurulumun baştan sona çalıştığı (temiz makine); bulgular README'ye işlendi
 - Not: Şekil 2 çıktısı K4'te alınamadı (paket kaldırıldı); 2.12'de ölçüm makinesinde alındı.
