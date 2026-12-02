@@ -1,0 +1,4 @@
+# Kabuk betikleri ve Python dosyalari her isletim sisteminde LF satir sonuyla
+# tutulur; Windows'ta (Git Bash) CRLF ile bash betigi calistiramaz.
+*.sh text eol=lf
+*.py text eol=lf
