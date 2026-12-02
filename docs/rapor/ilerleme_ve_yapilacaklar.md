@@ -61,15 +61,16 @@ Pardus 25.2 sanal makinesinde, `main` = `00becfd` (PR #19) üzerinde:
 - [ ] Ses çalan uygulamanın da artık dondurulabildiği elle doğrulanacak (davranış
   değişti; demo provasında arka planda müzik çalan bir pencereyle denenebilir)
 
-### B. K4 — temiz Pardus kurulum testi (en kritik; çok şeyi besler) · Sorumlu: Melih
+### B. K4 — temiz Pardus kurulum testi — **yapıldı (2 Aralık)** · Sorumlu: Melih
 `docs/k4_kontrol.md` izlenecek. Beslediği rapor alanları:
-- [ ] **Adım 1.1** zram/swappiness taban durumu → **Bölüm 2.1** ifadesini netleştir
+- [x] **Adım 1.1** zram/swappiness taban durumu → **Bölüm 2.1** netleştirildi
 - [ ] **Adım 4** `systemd-cgls` görüntüsü (`sekil2_cgroup_sonra.png`) → **Şekil 2**
-- [ ] Çekirdek sürümü, VirtualBox sürümü, ana bilgisayar özellikleri → **Bölüm 7.1**
-- [ ] **H4 kronometre** ölçümü (donmuş uygulamanın dönüş süresi, 3 kez) → **Bölüm 7.4**
+- [x] Çekirdek sürümü, VirtualBox sürümü, ana bilgisayar özellikleri → **Bölüm 7.1**
+- [x] **H4 kronometre** ölçümü: 1,58 / 1,91 / 2,01 sn → **Bölüm 7.4**
 - [ ] `tests/test_agent_ipc.py` çalıştırma sonucu → **Bölüm 7.2**
 - [ ] Lisansların `/usr/share/doc/<paket>/copyright` ile teyidi → **Bölüm 10.1**
-- [ ] README'yi izleyerek kurulumun baştan sona çalıştığı (temiz makine)
+- [x] README'yi izleyerek kurulumun baştan sona çalıştığı (temiz makine); bulgular README'ye işlendi
+- Not: Şekil 2 görüntüsü K4'te alınamadı (paket kaldırıldı); ölçüm makinesinde alınacak.
 
 ### C. Bölüm 7'yi kapatmak · Sorumlu: Melih (yorum: ikisi)
 - [ ] K4'ten gelen `[...]` değerlerini yerleştir

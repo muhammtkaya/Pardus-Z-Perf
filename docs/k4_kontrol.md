@@ -146,3 +146,41 @@ Beklenen sonuç ve rapora etkisi:
 | 1 | | | | |
 | 2 | | | | |
 | 3 | | | | |
+
+## Sonuç (2 Aralık 2026)
+
+Ortam: VirtualBox 7.2.20, temiz Pardus 25.2 XFCE kaydından bağlantılı klon, 2 GB RAM,
+2 sanal çekirdek, CPU ve disk sınırı yok; çekirdek `6.12.111+deb13-amd64`.
+
+| Aşama | Sonuç |
+|---|---|
+| 1. Gereksinimler | Geçti (25.2, 6.12, x11, PSI, cgroup2fs; `git` kurulu) |
+| 1.1 Taban durumu | Doğrulandı: takas yalnız `/dev/sda5`, zram modülü yok, swappiness 60, zram/OOM paketi yok, `systemd-oomd` kapalı |
+| 2. `.deb` derleme ve kurulum | Geçti; paket servisi kendiliğinden etkinleştirip başlattı |
+| 3. Servis | Geçti (`mlockall`, `zram hazir ... oncelik=100`, `Aktif profil: Dengeli`, periyodik durum) |
+| 4. Ajan | Geçti; oturumla başladı, panel menüsü yönetime alınmadı (B-M19) |
+| 5. Menü ve arayüz | Geçti; Sistem kategorisinde, profil değişikliğinde şifre sorulmadı |
+| 6.1 Elle senaryo | Geçti; video aktı, bildirim geldi, metin yerinde. H4: 1,58 / 1,91 / 2,01 sn |
+| 6.2 Uçtan uca test | `SONUC: GECTI` (servis durdurulduktan sonra) |
+| 6.3 Birim testleri | 4/4 (kullanıcı) + 6/6 (root); ajan yeniden bağlanma PASS |
+| 7. Çökme | Geçti; `kill -9` sonrası `--cleanup` aynı saniyede, servis 2 sn sonra geri geldi |
+| 7. Yeniden başlatma | Ortamdan kaynaklı takılma (B-M22); başarılı açılışlarda servis ve ajan kendiliğinden geldi |
+| 8. Kaldırma | Geçti; `/etc` dosyaları için `purge` gerekiyor |
+
+**Bulgular ve yapılanlar:**
+
+| # | Bulgu | Yapılan |
+|---|---|---|
+| 1 | `git` her kurulumda olmayabilir | README: `git` yoksa kurma satırı |
+| 2 | Paket servisi kendiliğinden başlatıyor; `_apt` notu | README: `enable --now` yerine doğrulama, not |
+| 3 | Paket `-O2`/sertleştirme olmadan derleniyor | B-M25, kısıt olarak kaydedildi |
+| 4 | Normal kullanıcı `journalctl -u zperfd` okuyamıyor | README ve video senaryosu: `sudo journalctl` |
+| 5 | Grup listeleme komutu cgroup dosyalarını da basıyor | README: `ls -d .../zperf/app-*` |
+| 6 | LibreOffice iki adla yönetiliyor | B-M23, README kısıtı |
+| 7 | Uçtan uca test kurulu servis çalışırken başlamıyor | README: önce `systemctl stop`, sonra `start` |
+| 8 | Root birim testleri çalışan servise karışıyor | B-M24; README; betik düzeltmesi ayrı PR |
+| 9 | Açılışta başka servis takılınca zperfd başlamıyor | B-M22; birim dosyası düzeltmesi ayrı PR |
+| 10 | `apt remove` `/etc` dosyalarını bırakıyor; ajan oturum sonuna kadar sürüyor | README: `apt purge`, oturumu kapatıp açma notu |
+
+Alınamayan: Şekil 2 için `systemd-cgls` görüntüsü (paket kaldırıldıktan sonra fark
+edildi); ölçüm makinesinde alınacak.
