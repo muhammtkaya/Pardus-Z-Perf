@@ -15,12 +15,12 @@ açıklamak için yaptığımız teşhis adımlarıyla birlikte sunar.
 
 | Öğe | Değer |
 |---|---|
-| İşletim sistemi | Pardus 25.2 XFCE, çekirdek [6.12.x] |
-| Sanal makine | VirtualBox [sürüm], 2 GB RAM (sistemde 1,9 GB görünür), 2 sanal çekirdek |
+| İşletim sistemi | Pardus 25.2 XFCE, çekirdek 6.12 (temiz kurulumda `6.12.111+deb13-amd64`) |
+| Sanal makine | VirtualBox 7.2.20, 2 GB RAM (sistemde 1,9 GB görünür), 2 sanal çekirdek |
 | CPU sınırı | `--cpuexecutioncap 40` (ana bilgisayar CPU'sunun %40'ı) |
 | Disk | Bant genişliği grubu 20 MB/s; ölçülen sıralı yazma **11,6 MB/s** (`dd`, `oflag=direct`) |
 | Takas | Disk takas bölümü `/dev/sda5`; zram senaryoya göre (7.3) |
-| Ana bilgisayar | [işlemci, RAM, Windows 11] |
+| Ana bilgisayar | Intel Core i5-12450H (8 çekirdek / 12 iş parçacığı), 16 GB RAM, NVMe SSD, Windows 11 |
 
 Kısıtlar, okul ve kamu kurumlarındaki eski donanımı (az RAM, yavaş HDD, zayıf
 işlemci) taklit etmek için seçildi. Sanal disk sınırı hızı taklit eder, ama HDD'nin
@@ -210,7 +210,7 @@ sonucu disk takası (A) verdi.
 | H1: toplam takılma B'den en az %30 düşük | **Tuttu** (−%49 / −%45) | **Tutmadı** |
 | H2: OOM yok | Tuttu | Tuttu (35 geçerli çalıştırmanın hiçbirinde OOM yok) |
 | H3: PSI B'den düşük | Ölçülemedi (7.5, toplayıcı) | Ayırt edilemez |
-| H4: donmuş uygulamanın dönüşü < 3 sn | **Tuttu.** Servis odak bildiriminden sonra 0–4 ms'de çözüyor (14 ölçüm, iki oturum); kullanıcının algıladığı süre [kronometre: x, y, z sn] | — |
+| H4: donmuş uygulamanın dönüşü < 3 sn | **Tuttu.** Servis odak bildiriminden sonra 0–4 ms'de çözüyor (14 ölçüm, iki oturum); kullanıcının algıladığı süre kronometreyle 1,58 / 1,91 / 2,01 sn (ortalama ~1,8 sn; temiz Pardus'ta, stress-ng sürerken; elle başlatıp durdurma gecikmesi dahil) | — |
 
 ## 7.5 Olumsuz sonucun teşhisi
 

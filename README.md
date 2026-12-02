@@ -56,7 +56,7 @@ stat -fc %T /sys/fs/cgroup          # cgroup2fs
 Hepsi Pardus 25 deposunda bulunur. Servis ek bir C kütüphanesi gerektirmez.
 
 ## Kurulum
-Depoyu indirin ve klasöre girin:
+Depoyu indirin ve klasöre girin (`git` yoksa önce `sudo apt install -y git`):
 ```sh
 git clone https://github.com/muhammtkaya/Pardus-Z-Perf.git
 cd Pardus-Z-Perf
@@ -75,9 +75,9 @@ Paketi kurun:
 ```sh
 sudo apt install ../zperf_0.1.0_amd64.deb
 ```
-Servisi açılışta başlayacak şekilde etkinleştirin ve hemen başlatın:
+Paket kurulunca servis kendiliğinden etkinleştirilir ve başlatılır. apt'nin `'_apt' kullanıcısının ... erişimi olmadığı için` notu normaldir. Servisin çalıştığını doğrulayın:
 ```sh
-sudo systemctl enable --now zperfd
+systemctl is-active zperfd
 ```
 Ardından **oturumu kapatıp açın**: odak ajanı (`zperf-agent`) oturum açılışında kendiliğinden başlar.
 
@@ -107,11 +107,11 @@ Ardından oturumu kapatıp açın.
 | Ne | Komut |
 |---|---|
 | Servisin durumu | `systemctl status zperfd` |
-| Servis günlüğü (canlı) | `journalctl -u zperfd -f` |
+| Servis günlüğü (canlı) | `sudo journalctl -u zperfd -f` (normal kullanıcı `adm` grubunda değilse sistem günlüğünü okuyamaz) |
 | zram takası | `cat /proc/swaps` (normal kullanıcıda `swapon` PATH'te değildir) |
 | Denetim arayüzü | Menü → **Pardus Z-Performans**, ya da `zperf-gui` |
 | Odak ajanı (elle) | `zperf-agent` (normalde oturumla otomatik başlar) |
-| Yönetilen uygulamaların grupları | `ls /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/` |
+| Yönetilen uygulamaların grupları | `ls -d /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/app-*` |
 
 ### Geliştirme kipi (kurmadan)
 Derleyin:
@@ -193,14 +193,15 @@ Ayar değişiklikleri polkit ister; masaüstündeki etkin oturuma şifresiz izin
 ## Örnek kullanım ve test senaryosu
 
 ### 1. Otomatik uçtan uca test
-Proje klasöründe çalıştırın:
+Test kendi servisini başlatır; kurulu servis çalışıyorsa önce durdurulmalı, sonra yeniden başlatılmalı. `stress-ng` gerekir (yoksa `sudo apt install -y stress-ng`). Proje klasöründe çalıştırın:
 ```sh
-make && sudo tests/load/pressure-e2e.sh
+make && sudo systemctl stop zperfd && sudo tests/load/pressure-e2e.sh; sudo systemctl start zperfd
 ```
 - **Ne yapar:**
   - Servisi başlatır.
   - İki "uygulama" (A ve B, 300'er MB) yönetime alır; odak B'dedir.
   - stress-ng'yi bellek sınırlı bir systemd scope'unda çalıştırır; bu yöntem masaüstünü kilitlemeden gerçek baskı üretir.
+  - Masaüstündeki odak ajanını test süresince duraklatır, sonunda sürdürür (ajan teste karışmasın, B-M21).
 - **Beklenen:**
   - Odaktaki B'ye hiç dokunulmaz.
   - A kademe 2'de sıkıştırılıp dondurulur.
@@ -210,7 +211,7 @@ make && sudo tests/load/pressure-e2e.sh
 ### 2. Elle senaryo (2 GB RAM'li bir makine veya sanal makine)
 1. Servis ve ajan çalışırken arayüzü açın, profili **Akıllı Tahta** yapın.
 2. LibreOffice Writer'da bir belge açıp birkaç satır yazın (kaydetmeyin). Mousepad'i ve Firefox'u açıp her birine bir kez tıklayın (ajan onları yönetime alır). Son olarak Firefox'ta bir video oynatın ve onu ön planda bırakın.
-3. Bellek baskısı oluşturun:
+3. Bellek baskısı oluşturun (`stress-ng` yoksa önce `sudo apt install -y stress-ng`):
    ```sh
    sudo systemd-run --scope -p MemoryHigh=400M -p MemorySwapMax=infinity stress-ng --vm 2 --vm-bytes 1G --vm-keep --timeout 120s
    ```
@@ -218,8 +219,8 @@ make && sudo tests/load/pressure-e2e.sh
    - Arayüzde kademe yükselir.
    - Arka plandaki uygulamaların belleği azalır, biri "donuk" olur.
    - Video akmaya devam eder.
-   - `journalctl -u zperfd -f` çıktısında `sikistirildi ve donduruldu` satırı görünür.
-5. **Geri dönün:** LibreOffice'e geçin. Uygulama hemen çözülür ve yazdığınız metin yerindedir. Günlükte `Odak: libreoffice cozuldu` satırı görünür.
+   - `sudo journalctl -u zperfd -f` çıktısında `sikistirildi ve donduruldu` satırı görünür.
+5. **Geri dönün:** LibreOffice'e geçin. Uygulama hemen çözülür ve yazdığınız metin yerindedir. Günlükte `Odak: libreoffice-writer cozuldu` satırı görünür.
 6. **Elle çözme:** Bir uygulama yeniden donunca arayüzdeki **Çöz** düğmesine basın. Uygulama çözülür ve 60 sn boyunca yeniden dondurulmaz.
 
 İpucu: Bu senaryoyu kendi terminalinizden sürüyorsanız, arayüzde terminal için "asla dondurma"yı işaretleyin; servis yeniden başlarsa bu işareti yeniden koyun.
@@ -229,17 +230,17 @@ Root gerektirmeyen birim testleri (psi, applist, ipc, cgroup yol ayrıştırma):
 ```sh
 tests/run-unit-tests.sh
 ```
-Gerçek cgroup v2 gerektiren testlerle birlikte (cgroup, policy):
+Gerçek cgroup v2 gerektiren testlerle birlikte (cgroup, policy). Bu testler uygulama gruplarını kendileri kurup temizlediği için kurulu servis çalışırken çalıştırılmamalıdır (B-M24):
 ```sh
-sudo tests/run-unit-tests.sh
+sudo systemctl stop zperfd && sudo tests/run-unit-tests.sh; sudo systemctl start zperfd
 ```
 Ajan istemcisi ve yeniden bağlanma (sahte servisle):
 ```sh
 tests/test_agent_reconnect.py
 ```
-Uçtan uca test (yukarıda):
+Uçtan uca test (yukarıda; kurulu servis durdurulmalı):
 ```sh
-sudo tests/load/pressure-e2e.sh
+sudo systemctl stop zperfd && sudo tests/load/pressure-e2e.sh; sudo systemctl start zperfd
 ```
 
 Karşılaştırmalı ölçüm için örnek bir çalıştırma; senaryolar şunlar:
@@ -270,10 +271,11 @@ Asıl ölçüt **toplam takılma süresidir**; ağır baskıda yüzdelikler yan�
 Ölçüm yöntemi ve Aşama 1 önerisiyle eşleştirme de aynı belgede.
 
 ## Kaldırma
-Paketle kurulduysa:
+Paketle kurulduysa (`purge`, `/etc` altındaki ajan autostart kaydını ve profil dosyalarını da siler; `remove` bunları bırakır):
 ```sh
-sudo apt remove zperf
+sudo apt purge zperf
 ```
+Çalışan odak ajanı oturum kapanana kadar sürer; kaldırdıktan sonra oturumu kapatıp açın.
 Kaynaktan (`make install`) kurulduysa önce servisi durdurun:
 ```sh
 sudo systemctl disable --now zperfd
@@ -297,6 +299,7 @@ Servis durunca zram takası sökülür ve tüm uygulamalar çözülür.
 - **Tarayıcılar:** Tek uygulama olarak yönetilir; sekme bazında yönetim yoktur.
 - **Ajandan önce açılan uygulamalar:** Ajan başlamadan önce açılmış bir uygulamanın o ana kadar ayırdığı bellek, cgroup v2'nin bellek sahipliği kuralı yüzünden geri kazanımın kapsamı dışında kalır (B-M05). Dondurma yine çalışır.
 - **Ayarlar kalıcı değil:** Arayüzden verilen "asla dondurma" işaretleri ve profil seçimi servisin belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için `ZPERF_PROTECT` kullanın (yukarıda).
+- **Bir uygulama iki adla görünebilir:** Uygulama adı pencerenin sınıfından gelir. LibreOffice'in başlangıç penceresi `soffice`, Writer penceresi `libreoffice-writer` adını taşır; ikisi aynı süreç olduğu için süreç sonradan gelen gruba taşınır ve `soffice` grubu boş kalır. Arayüzde LibreOffice iki satır görünür; boş grubu dondurmanın etkisi yoktur (B-M23).
 - **Ses çalan uygulama korunmaz:** Arka planda müzik veya video oynatan bir uygulama baskı altında dondurulabilir ve sesi kesilir; ona döndüğünüzde hemen çözülür. Korumak için arayüzde "asla dondurma"yı işaretleyin ya da `ZPERF_PROTECT`'e ekleyin.
 - **Terminal de yönetilir:** Ajan her odak değişikliğini bildirir; terminal de bir uygulama olarak yönetime alınır ve baskı altında dondurulabilir.
 - **Servis çökerse:** Servis `SIGKILL` ya da çökmeyle sonlanırsa systemd, `ExecStopPost` ile `zperfd --cleanup`'ı çalıştırır; donmuş uygulamalar aynı saniyede çözülür. Bunu denemek için `kill -9 $(systemctl show -p MainPID --value zperfd)` kullanın. `systemctl kill` bütün servis cgroup'unu öldürdüğü için temizlik sürecini de öldürür (B-M18); o durumda gruplar, servis 2 sn sonra yeniden başlayınca çözülür.

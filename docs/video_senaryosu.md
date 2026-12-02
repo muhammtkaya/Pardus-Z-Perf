@@ -46,7 +46,7 @@ yeniden çekilir. Konuşma metinleri öneridir; kendi cümlelerinizle söyleyin,
 |---|---|
 | Sol, büyük | Firefox (video) |
 | Sağ üst | Denetim arayüzü (`zperf-gui`) |
-| Sağ alt | Terminal, iki sekme: (1) `journalctl -fu zperfd`, (2) komutlar |
+| Sağ alt | Terminal, iki sekme: (1) `sudo journalctl -fu zperfd`, (2) komutlar |
 | Arkada | LibreOffice Writer, Mousepad |
 
 ## 2. Sahneler
@@ -95,7 +95,7 @@ yeniden çekilir. Konuşma metinleri öneridir; kendi cümlelerinizle söyleyin,
 dpkg -l zperf | tail -1
 systemctl status zperfd --no-pager | head -5
 cat /proc/swaps
-journalctl -u zperfd -b --no-pager | grep -E "mlockall|zram hazir|Aktif profil"
+sudo journalctl -u zperfd -b --no-pager | grep -E "mlockall|zram hazir|Aktif profil"
 ```
 Sonra menü → **Pardus Z-Performans** ile arayüzü açın.
 
@@ -111,7 +111,7 @@ Sonra menü → **Pardus Z-Performans** ile arayüzü açın.
 açıp tıklayın. Firefox'ta videoyu başlatın. Arayüzde liste dolar. Terminalde:
 ```sh
 ls /sys/fs/cgroup/user.slice/user-$(id -u).slice/zperf/
-journalctl -u zperfd -n 20 --no-pager | grep "Yonetime alindi"
+sudo journalctl -u zperfd -n 20 --no-pager | grep "Yonetime alindi"
 ```
 Arayüzde profili **Akıllı Tahta** yapın; şifre sorulmadığını gösterin.
 
@@ -129,7 +129,7 @@ onları söyleyin; aşağıdaki günlük satırları da bu adlarla düşer.
 > şifresiz izin veriyor.
 
 ### Sahne 5 — Ana senaryo: baskı (3:15–5:45)
-**Hazırlık:** Odak Firefox'ta, video oynuyor. Sekme 1'de `journalctl -fu zperfd` açık.
+**Hazırlık:** Odak Firefox'ta, video oynuyor. Sekme 1'de `sudo journalctl -fu zperfd` açık.
 
 **Ekranda:** Terminal sekme 2'de baskıyı başlatın, **hemen Firefox'a tıklayın**:
 ```sh
@@ -175,7 +175,7 @@ gelir; arayüzde LibreOffice "donuk" olur. Video akmaya devam eder.
 **Ekranda:** Bir uygulama donukken (gerekirse baskıyı yeniden başlatın):
 ```sh
 sudo kill -9 $(systemctl show -p MainPID --value zperfd)
-journalctl -u zperfd -n 15 --no-pager | grep -E "cleanup|Started|temizlendi"
+sudo journalctl -u zperfd -n 15 --no-pager | grep -E "cleanup|Started|temizlendi"
 systemctl is-active zperfd
 ```
 Arayüzde uygulamanın çözüldüğünü gösterin.

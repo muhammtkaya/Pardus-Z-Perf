@@ -1,12 +1,5 @@
 # 2. Problem ve Amaç
 
-<!-- Somut baskı rakamı 2.1'e eklendi (A senaryosu; olcum_plani.md §8).
-     KALAN: "zram kapalı" ve "vm.swappiness=60" temiz Pardus 25.2'de K4 adım 1.1'deki
-     komutla doğrulanacak. Beklendiği gibi çıkarsa 2.1'deki "(Pardus 25.2 üzerinde
-     doğrulandı)" ifadesini şöyle netleştirin: "temiz Pardus 25.2 kurulumunda (K4-1.1)
-     /proc/swaps ve /proc/sys/vm/swappiness üzerinden doğrulandı". Doğrulanamazsa
-     "gözlemlendi" diye yumuşatın. -->
-
 ## 2.1 Problem
 
 Okullardaki etkileşimli tahtalar ve kamu kurumlarındaki eski bilgisayarlar gibi
@@ -20,9 +13,12 @@ kapatacağını kullanıcıya sormaz.
 Teknik bilgisi olmayan öğretmen, öğrenci ve memurların bugün yaptığı tek şey
 cihazı güç düğmesinden kapatıp açmaktır; kaydedilmemiş iş kaybolur.
 
-**Ön inceleme bulguları (Pardus 25.2 üzerinde doğrulandı):**
+**Ön inceleme bulguları** (temiz bir Pardus 25.2 XFCE kurulumunda, 2.12.2026'da
+`/proc/swaps`, `lsmod`, `/proc/sys/vm/swappiness` ve `dpkg -l` ile doğrulandı):
 - Varsayılan kurulumda **zram kapalıdır**; sistem diskteki takas bölümünü kullanır
   (`vm.swappiness=60`). Yani bellek dolduğunda doğrudan yavaş diske takas yapılır.
+- PSI'ya bakan bir OOM önleyici de çalışmaz: `systemd-oomd` kapalıdır, `earlyoom` veya
+  `nohang` kurulu değildir. Bellek tükenince yalnızca çekirdeğin OOM öldürücüsü kalır.
 - Sistem yöneticileri `zram-tools` gibi bir paketi elle kurabilir, ancak bu
   paketler yalnızca açılışta sabit boyutlu bir zram takası oluşturur; **hangi
   uygulamanın belleğinin ne zaman sıkıştırılacağına karar vermezler.**
