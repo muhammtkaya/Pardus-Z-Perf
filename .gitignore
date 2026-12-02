@@ -19,3 +19,7 @@ packaging/debian/*.debhelper
 
 # Rapor derleme ciktilari (docs/rapor/derle.py)
 docs/rapor/cikti/
+
+# Teslim paketi (teslim-hazirla.sh)
+teslim/
+Pardus_Z_Performans.zip
