@@ -16,3 +16,6 @@ packaging/debian/files
 packaging/debian/debhelper-build-stamp
 packaging/debian/*.substvars
 packaging/debian/*.debhelper
+
+# Rapor derleme ciktilari (docs/rapor/derle.py)
+docs/rapor/cikti/
