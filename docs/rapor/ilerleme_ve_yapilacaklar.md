@@ -43,8 +43,8 @@ tutar. Her kalan işin yanında hangi rapor bölümünü beslediği ve önerilen
 - **CHECKLIST tutarsızlığı düzeltildi:** `pick_victim` açıklaması koda uyduruldu
   (anlık `memory.current`; yaş/skor çarpanı yok).
 
-> **Not:** Bu değişikliklerin hiçbiri henüz commit edilmedi. Pardus'ta derleme + test
-> sonrası commit'lenecek. Repo hocaya verilmeyecek (karar alındı).
+> **Not:** Bu değişiklikler 2 Aralık'ta `main`'e commit edildi (`2e3f9dc`). Pardus'ta
+> derleme + test henüz yapılmadı (aşağıda A). Repo hocaya verilmeyecek (karar alındı).
 
 ---
 

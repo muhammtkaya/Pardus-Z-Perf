@@ -72,3 +72,6 @@ sonuçları yorumladım. En öğretici ders benim için ölçüm yönteminin ken
 çalıştırma en az örneği üretiyordu; bu yüzden asıl ölçüt olarak toplam takılma süresini
 aldık. Ayrıca ölçüm toplayıcısının her saniye süreç açmasının (fork) ağır baskıda veriyi
 bozduğunu görüp toplayıcıyı yalnızca bash yerleşikleriyle çalışacak biçimde yeniden yazdım.
+Bu çalışmada Claude'dan yararlandım: ölçüm ve analiz betiklerini, servisteki son
+düzeltmeleri ve teşhisleri Claude ile birlikte geliştirdim; her değişikliği Pardus'ta
+çalıştırıp sonucunu doğruladım (ayrıntı: Bölüm 10.3).

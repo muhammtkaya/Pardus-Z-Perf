@@ -20,7 +20,7 @@ test edilmiştir:
 ## 9.2 Bilinen hatalar ve kısıtlar
 
 Temel işlevlerde bilinen açık bir hata yoktur: geliştirme ve testlerde ortaya çıkan
-bulgular (B-M01–B-M20) düzeltilmiş ve izlenebilir biçimde [bulgular.md](../bulgular.md)'de
+bulgular (B-M01–B-M21) düzeltilmiş ve izlenebilir biçimde [bulgular.md](../bulgular.md)'de
 kaydedilmiştir. Aşağıdakiler bir hatadan çok, mevcut sürümün **tasarım ve ortam
 kısıtlarıdır:**
 
@@ -34,6 +34,10 @@ kısıtlarıdır:**
 - **Ayarlar kalıcı değil:** "Asla dondurma" işaretleri ve profil seçimi servisin
   belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için
   `ZPERF_PROTECT` kullanılır.
+- **Ses çalan uygulama korunmaz:** Öneride yer alan "ses çalan uygulamayı dondurmama"
+  özelliği kaldırıldı (Bölüm 3.4). Arka planda müzik veya video oynatan bir uygulama
+  baskı altında dondurulabilir ve sesi kesilir; kullanıcı ona döndüğünde hemen çözülür.
+  Korunması gereken uygulama "asla dondurma" ile işaretlenebilir.
 - **Ani, sistem genelindeki kilitlenmeler:** Bu anlarda bellekte kilitli, yüksek
   öncelikli servis bile çalışamıyor (B-M17). Politika yalnızca kilitlenme
   başlamadan önce davranabildiğinde etkili.
