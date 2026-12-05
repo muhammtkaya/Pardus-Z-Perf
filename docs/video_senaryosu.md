@@ -10,9 +10,19 @@ yeniden çekilir. Konuşma metinleri öneridir; kendi cümlelerinizle söyleyin,
 
 ## 1. Çekimden önce (bir kez)
 
-### Sanal makine
-- [ ] Pardus 25.2 XFCE, 2 GB RAM. Ölçümdeki CPU ve disk sınırları kaldırılabilir; demo
-  akıcı görünsün. Ekran çözünürlüğü 1920×1080 ya da 1600×900.
+### Ortam (VirtualBox sanal makinesi)
+> Video, başka bir bilgisayarda **VirtualBox sanal makinesinde** çekilecek. VM'i ölçüm
+> koşullarına yakın kurun: **2 GB RAM**. Böylece baskı gerçekçi olur; yine de RAM'i
+> tümden doldurmayın — baskıyı **scope yöntemiyle** üretin (bkz. bölüm 3), aksi halde
+> VM masaüstü kilitlenir ve kayıt bozulur. Denemeler arası `video-oncesi` **anlık
+> görüntüsüne** dönün.
+
+- [ ] **VirtualBox VM:** Pardus 25.2 XFCE/**X11** oturumu (giriş ekranında dişliden X11 seçin;
+  Wayland desteklenmez). Bellek: Ayarlar → Sistem → Anakart → **2048 MB**. CPU: 1–2 çekirdek
+  (eski donanımı taklit için "Execution Cap" düşürülebilir ama akıcı kayıt için %100 bırakın).
+- [ ] **Guest Additions** kurulu (akıcı ekran, otomatik çözünürlük 1920×1080 ya da 1600×900) ve
+  **paylaşılan pano çift yönlü** (komutları host'tan VM'e yapıştırmak için; alternatif: komutları
+  VM içinde bir metin dosyasına koyun).
 - [ ] Güncel sürüm kurulu (`main` ≥ `f230ba9`): `systemctl is-active zperfd` → `active`.
 - [ ] Terminal kalıcı olarak korunur. Yoksa terminal donar ve demo durur:
   ```sh
@@ -32,7 +42,9 @@ yeniden çekilir. Konuşma metinleri öneridir; kendi cümlelerinizle söyleyin,
 - [ ] LibreOffice Writer'da yazılacak kısa metin aklınızda olsun
   (ör. "2. Dönem Sınavı – Soru 1: ...").
 - [ ] Masaüstünde gereksiz pencere yok; bildirimler açık (dondurma bildirimi görünsün).
-- [ ] **Anlık görüntü alın:** `video-oncesi`. Her deneme bundan başlar.
+- [ ] **Anlık görüntü alın:** `video-oncesi` (VirtualBox → Anlık Görüntüler → Al). Her deneme
+  bundan başlar. (Anlık görüntü kullanmadıysanız denemeler arası [demo_prova.md](demo_prova.md)
+  bölüm 4 ile sıfırlayın.)
 
 ### Kayıt
 - OBS Studio, ana bilgisayarda; kaynak: sanal makine penceresi. 1080p, 30 fps, mikrofon
@@ -59,8 +71,8 @@ yeniden çekilir. Konuşma metinleri öneridir; kendi cümlelerinizle söyleyin,
 | 4 | 2:30–3:15 | Uygulamaların gruplanması | Furkan |
 | 5 | 3:15–5:45 | Ana senaryo: baskı | Melih anlatır, Furkan günlüğü açıklar |
 | 6 | 5:45–6:45 | Geri dönüş ve "Çöz" | Furkan |
-| 7 | 6:45–7:30 | Güvenlik ve sağlamlık | Melih |
-| 8 | 7:30–8:45 | Ölçüm sonuçları | Melih |
+| 7 | 6:45–7:45 | Güvenlik ve sağlamlık | Melih |
+| 8 | 7:45–8:45 | Ölçüm sonuçları | Melih |
 | 9 | 8:45–9:30 | Kısıtlar ve kapanış | Furkan |
 
 ### Sahne 1 — Problem (0:00–0:45)
@@ -171,8 +183,25 @@ gelir; arayüzde LibreOffice "donuk" olur. Video akmaya devam eder.
 > boyunca yeniden dondurulmuyor. Bu süreyi, testte düğmenin baskı altında bir saniye
 > içinde etkisiz kaldığını görünce ekledik.
 
-### Sahne 7 — Güvenlik ve sağlamlık (6:45–7:30)
-**Ekranda:** Bir uygulama donukken (gerekirse baskıyı yeniden başlatın):
+### Sahne 7 — Güvenlik ve sağlamlık (6:45–7:45)
+
+**7a — Arayüzü baskı altında kapat (servis ayakta kalır).**
+Baskı sürerken (bir uygulama donmuşken) sağ üstteki `zperf-gui` penceresini kapatın.
+Terminalde:
+```sh
+systemctl is-active zperfd                       # -> active (aynı süreç)
+systemctl show -p NRestarts --value zperfd       # -> değişmez
+```
+
+**Anlatım (Furkan):**
+> Koruma, arayüz açık olsun olmasın çalışır. Burada tam baskı altında, bir uygulama
+> donmuşken denetim arayüzünü kapatıyorum. Servis tam o anda "donduruldu" bildirimini
+> yayınlarken karşı taraf kapanırsa, eskiden servisin kendisi SIGPIPE sinyaliyle
+> ölebilirdi; bunu yakaladık ve servisi bu sinyale karşı bağışık yaptık. Gördüğünüz gibi
+> servis aynı süreç olarak çalışmaya devam ediyor, yeniden başlama sayısı değişmedi.
+
+**7b — Servis çökse bile donmuş uygulama kalmaz.**
+Bir uygulama donukken (gerekirse baskıyı yeniden başlatın):
 ```sh
 sudo kill -9 $(systemctl show -p MainPID --value zperfd)
 sudo journalctl -u zperfd -n 15 --no-pager | grep -E "cleanup|Started|temizlendi"
@@ -180,14 +209,14 @@ systemctl is-active zperfd
 ```
 Arayüzde uygulamanın çözüldüğünü gösterin.
 
-**Anlatım:**
+**Anlatım (Melih):**
 > Servis çökse bile donmuş uygulama kalmamalı. Servisi `kill -9` ile öldürüyorum: systemd,
 > `ExecStopPost` ile `zperfd --cleanup` çalıştırdı ve donmuş uygulama aynı saniyede
 > çözüldü; ardından servis kendiliğinden yeniden başladı.
 > Soket herkese açık ama her bağlantının kimliği çekirdekten alınıyor: kullanıcı yalnızca
 > kendi süreçleri için odak bildirebiliyor, ayar değiştirmek polkit izni istiyor.
 
-### Sahne 8 — Ölçüm sonuçları (7:30–8:45)
+### Sahne 8 — Ölçüm sonuçları (7:45–8:45)
 **Ekranda:** Şekil 3, ardından Şekil 4 ve Şekil 5 (`docs/rapor/sekil/`).
 
 **Anlatım:**
@@ -213,7 +242,60 @@ Arayüzde uygulamanın çözüldüğünü gösterin.
 > Gelecekte boş bellek eğilimine bakarak daha erken davranmayı ve gerçek eski donanımda,
 > daha çok tekrarla ölçmeyi planlıyoruz. Dinlediğiniz için teşekkürler.
 
-## 3. Bir şey ters giderse
+## 3. Test senaryoları (VirtualBox, 2 GB)
+
+Video, ölçümlerdekine yakın bir **VirtualBox VM'inde** (Pardus 25, **2 GB RAM**) çekilecek.
+Düşük RAM baskıyı gerçekçi yapar; ama canlı çekimde baskıyı **tüm RAM'i doldurarak**
+üretmeyin — VM masaüstü dakikalarca kilitlenir, OOM devreye girebilir ve kayıt bozulur.
+Bunun yerine test betiklerinin de kullandığı yöntemi kullanın:
+
+**Baskıyı bellek-sınırlı bir systemd scope'unda üret.** `stress-ng`'yi `MemoryHigh` ile
+sınırlı geçici bir scope içinde çalıştırınca stall o scope'ta oluşur ama **sistem geneli
+PSI'ye (`/proc/pressure/memory`) yansır** ve zperfd'yi uyandırır. Böylece masaüstü yanıt
+verir durumda kalırken (terminal `ZPERF_PROTECT` ile korunur) mekanizma net görünür ve
+deneme **tekrarlanabilir** olur.
+
+> Not: "zperfd olmasa sistem dakikalarca donardı" baseline'ını canlı yeniden üretmeye
+> çalışmayın (VM'i kilitler). Onu ölçüm figürüyle gösteriyoruz (Şekil 4, Sahne 8). Videoda
+> canlı gösterilen şey **mekanizmanın gerçek uygulamalar üzerinde çalışması**: arka plandaki
+> uygulama donuyor, ön plan korunuyor, odağa dönünce anında çözülüyor.
+
+Çekimde üç test senaryosu kullanılır. Tam, kopyala-yapıştır komut dizisi:
+[demo_prova.md](demo_prova.md).
+
+### Senaryo 1 — Otomatik uçtan uca test (çekimden önce, yedek kanıt)
+Scope yöntemiyle çalışır; `SONUC: GECTI` beklenir.
+```sh
+make && sudo systemctl stop zperfd && sudo tests/load/pressure-e2e.sh; sudo systemctl start zperfd
+```
+Çıktı `pressure-sonuc/` altında (timeline.csv, events.log). Canlı demo bozulursa bu loga
+veya önceden çekilmiş kayda geçilir. (Sahne 8'de bu testin Şekil 3'ü gösterilir.)
+
+### Senaryo 2 — Canlı etkileşimli baskı (ana sahne, Sahne 5)
+Gerçek uygulamalarla (Firefox'ta video + LibreOffice + Mousepad). Baskıyı scope ile üretin:
+```sh
+sudo systemd-run --scope -p MemoryHigh=400M -p MemorySwapMax=infinity \
+  stress-ng --vm 2 --vm-bytes 1G --vm-keep --timeout 120s
+```
+`MemoryHigh` baskının şiddetini belirler. 2 GB'lık VM'de `400M` çoğunlukla kademe 2'ye
+çıkarır; çıkmaz/arka plandaki uygulama donmazsa `MemoryHigh`'ı düşürün (400M → 300M → 250M)
+ya da `--vm-bytes`'ı artırın. En kolay kademe 2, eşikleri en düşük olan **Akıllı Tahta**
+profiliyle görülür. Provada bu VM için çalışan değeri bulup not edin, anlık görüntüyü ona
+göre alın.
+
+### Senaryo 3 — Sağlamlık (Sahne 7)
+- Arayüzü **baskı altında kapat** → servis ayakta kalır (`NRestarts` değişmez; SIGPIPE'a bağışık).
+- `kill -9` → `ExecStopPost` kalan grupları çözer, servis ~2 sn'de geri gelir.
+
+**Ölçüm (A–E) senaryoları canlı çekilmez:** Bunlar ayrı, kısıtlı bir ölçüm VM'inde (2 GB,
+CPU/disk sınırlı) sabit `--mem-mb` yüküyle yapıldı (`tests/measure/run.sh`). Sonuçları
+Sahne 8'de figür olarak gösterin, çekim sırasında yeniden koşturmayın.
+
+### Hazırlık (VM'de bir kez)
+Güncel ikiliyle çalış, terminali `ZPERF_PROTECT` ile koru, servis + ajan çalışıyor olsun —
+adım adım: [demo_prova.md](demo_prova.md) bölüm 1.
+
+## 4. Bir şey ters giderse
 
 | Sorun | Çözüm |
 |---|---|
@@ -224,7 +306,7 @@ Arayüzde uygulamanın çözüldüğünü gösterin.
 | Sanal makine dakikalarca kilitleniyor | Baskı fazla; `--vm-bytes`'ı düşürün. Kaydı durdurup anlık görüntüye dönün. |
 | Bildirim gelmiyor | `gir1.2-notify-0.7` kurulu mu bakın; bildirimsiz de çekilebilir, arayüz ve günlük yeter. |
 
-## 4. Kurgu ve yükleme
+## 5. Kurgu ve yükleme
 - Sahneleri birleştirin; beklemeleri hızlandırın (ör. baskının yükselmesi 2× hız), ama
   hızlandırılan yerde ekrana "2×" yazın.
 - Rakam söylenen yerlerde rakamı ekrana da yazın (279 sn, %49, 0–4 ms).
@@ -236,7 +318,7 @@ Arayüzde uygulamanın çözüldüğünü gösterin.
   https://youtu.be/...
   ```
 
-## 5. Rakamların kaynakları
+## 6. Rakamların kaynakları
 | Rakam | Kaynak |
 |---|---|
 | En uzun takılma ~4,5 dk (279 sn), varsayılan yapılandırma | [olcum_plani.md](olcum_plani.md) §8, A senaryosu |

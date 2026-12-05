@@ -3,7 +3,8 @@
 ## 0. Demoda yapılacaklar (öneri)
 
 Hem video çekimi hem canlı sunum için pratik kontrol listesi. Sahne sahne ayrıntı:
-[video_senaryosu.md](video_senaryosu.md).
+[video_senaryosu.md](video_senaryosu.md). Terminal başında takip edilecek
+kopyala-yapıştır komut kağıdı: [demo_prova.md](demo_prova.md).
 
 **Çekimden/sunumdan önce (hazırlık):**
 - [ ] **Güncel ikiliyle çalış:** `make && sudo make install && sudo systemctl restart zperfd`. (Bayat `build/` ikilisiyle çekim yapılırsa davranış kaynakla uyuşmaz; bir kez bu tuzağa düştük.)

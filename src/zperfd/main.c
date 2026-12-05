@@ -249,6 +249,13 @@ static void emit_event(const char *ev, const char *name)
  * Hicbiri zorunlu degil; basarisiz olursa uyari verilir, devam edilir. */
 static void harden_self(void)
 {
+    /* SIGPIPE'i yok say: bir istemci (ajan/arayuz) soketini kapatmisken ona
+     * write() yapmak (reply/status/ipc_broadcast) aksi halde servisi SIGPIPE
+     * ile oldururdu. Olay yayini tam baski aninda olur; o sirada kapanmis bir
+     * arayuze yazmak servisi dusurup zram'i soktururdu. Yok sayilinca write()
+     * sessizce EPIPE doner; cagiranlar donusu zaten tolere ediyor. */
+    signal(SIGPIPE, SIG_IGN);
+
     if (mlockall(MCL_CURRENT | MCL_FUTURE) != 0)
         LOGW("mlockall basarisiz: %s (servis takasa itilebilir)", strerror(errno));
     else
