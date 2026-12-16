@@ -281,7 +281,7 @@ python3 tests/analysis/analyze.py --out rapor/ tests/measure/data/*/
 ```
 Asıl ölçüt **toplam takılma süresidir**; ağır baskıda yüzdelikler yanıltıcıdır (B-M15).
 
-**Sonuçların özeti** (sanal makine: 2 GB RAM, CPU %40, disk 11,6 MB/s; ayrıntı: [docs/olcum_plani.md](docs/olcum_plani.md) §12):
+**Sonuçların özeti** (sanal makine: 2 GB RAM, CPU %40, disk 11,6 MB/s; ayrıntı: [docs/test_ve_bulgular.md](docs/test_ve_bulgular.md) §2, "Nihai özet"):
 - **Ağır baskıda (1800 MB):** zperfd, toplam takılmayı yalnız zram'a göre yaklaşık yarıya indirdi; 6 C/D çalıştırmasının hepsi 3 B çalıştırmasından iyi.
 - **Orta baskıda (1400 MB):** ölçülebilir fayda yok.
 - **35 geçerli çalıştırmanın** hiçbirinde OOM olmadı.
@@ -313,7 +313,7 @@ Servis durunca zram takası sökülür ve tüm uygulamalar çözülür.
 
 ## Bilinen kısıtlar
 - **Masaüstü:** Yalnızca **XFCE / X11** desteklenir. Odak libwnck ile alınır; Wayland ve GNOME desteklenmez.
-- **PID vermeyen pencereler:** libwnck'in PID bildirmediği pencereler yönetilmez (`docs/bulgular.md` B-M09).
+- **PID vermeyen pencereler:** libwnck'in PID bildirmediği pencereler yönetilmez (`docs/test_ve_bulgular.md` B-M09).
 - **Tarayıcılar:** Tek uygulama olarak yönetilir; sekme bazında yönetim yoktur.
 - **Ajandan önce açılan uygulamalar:** Ajan başlamadan önce açılmış bir uygulamanın o ana kadar ayırdığı bellek, cgroup v2'nin bellek sahipliği kuralı yüzünden geri kazanımın kapsamı dışında kalır (B-M05). Dondurma yine çalışır.
 - **Ayarlar kalıcı değil:** Arayüzden verilen "asla dondurma" işaretleri ve profil seçimi servisin belleğinde tutulur; servis yeniden başlayınca varsayılana döner. Kalıcı koruma için `ZPERF_PROTECT` kullanın (yukarıda).
@@ -352,8 +352,6 @@ Tasarımda fikir kaynağı olarak yararlanılan ama kodu kullanılmayan projeler
 | `systemd/`, `polkit/`, `data/`, `packaging/` | Kurulum dosyaları |
 | `tests/` | Birim, uçtan uca ve ölçüm araçları |
 | [CHECKLIST.md](CHECKLIST.md) | Ayrıntılı geliştirme durumu |
-| [docs/bulgular.md](docs/bulgular.md) | Geliştirme ve testte karşılaşılan problemler |
+| [docs/test_ve_bulgular.md](docs/test_ve_bulgular.md) | Bulgular, ölçüm yöntemi ve tüm test sonuçları, temiz kurulum (K4) testi |
 | [docs/ipc-protocol.md](docs/ipc-protocol.md) | Servis ↔ ajan/arayüz protokolü |
-| [docs/olcum_plani.md](docs/olcum_plani.md) | Ölçüm yöntemi, tüm turların sonuçları ve teşhis |
-| [docs/rapor/](docs/rapor/) | Teknik raporun bölüm taslakları |
-| [docs/asama2_plani.md](docs/asama2_plani.md) | Aşama 2 teslim planı |
+| [docs/rapor/](docs/rapor/) | Teknik raporun bölümleri ve şekilleri |

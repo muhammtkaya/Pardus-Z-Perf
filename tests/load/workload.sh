@@ -24,7 +24,7 @@
 #   yazilir. Boylece olcum betigi bu surecleri bellek ayirmadan ONCE zperfd'ye
 #   bildirip kendi cgroup'larina aldirabilir. (cgroup v2'de tasinan surecin
 #   onceden ayirdigi sayfalar eski grupta kalir; gec bildirilen uygulamada
-#   memory.reclaim etkisiz olur: docs/bulgular.md B-M05, B-M12.)
+#   memory.reclaim etkisiz olur: docs/test_ve_bulgular.md B-M05, B-M12.)
 #   stress-ng varsa her uygulama "sleep; exec stress-ng --vm 1" olarak baslar:
 #   exec PID'i korur, stress-ng'nin calisan alt sureci de ayni cgroup'u devralir.
 #   Bu secenekler verilmezse eski davranis (tek stress-ng) aynen korunur.

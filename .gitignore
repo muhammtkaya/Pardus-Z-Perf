@@ -22,3 +22,9 @@ packaging/debian/*.debhelper
 # Teslim paketi (teslim-hazirla.sh)
 teslim/
 Pardus_Z_Performans.zip
+
+# Uretilen rapor ciktisi (derle.py uretir; teslime girmez)
+docs/rapor/cikti/
+
+# Ham olcum/baski ciktilari (betikler uretir; teslime girmez)
+pressure-sonuc/

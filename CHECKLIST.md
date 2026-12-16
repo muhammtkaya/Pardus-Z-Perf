@@ -1,7 +1,7 @@
 # Pardus Z-Performans — Yapıldı / Yapılacak Listesi
 
 Son güncelleme: 2026-11-29 — ölçümler tamamlandı (PR #3–#8), ExecStopPost eklendi.
-Kalan işler ve takvim: [docs/asama2_plani.md](docs/asama2_plani.md) §2–3.
+Kurulum, çalıştırma ve bilinen kısıtlar için [README.md](README.md).
 
 Önceki güncelleme: 2026-11-16 — **Pardus 25.2 bare-metal doğrulaması** (çekirdek
 6.12.57, XFCE/X11, 16 GB RAM) + IPC yetkilendirme (SO_PEERCRED + polkit) +
@@ -133,8 +133,8 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
 
 ## ⬜ Yapılacaklar
 
-> Aşama 2 teslimi (7 Aralık) için kalan işler, takvim ve teslim kontrol listesi:
-> [docs/asama2_plani.md](docs/asama2_plani.md).
+> Aşama 2 teslim paketi `teslim-hazirla.sh` ile hazırlanır (ayrıntı betiğin
+> başındaki açıklamada).
 
 ### Pardus XFCE/X11'de çalıştırma (bare metal)
 - [x] Ajan + arayüz gerçek XFCE oturumunda; canlı servisle elle doğrulandı (K7, aşağıda)
@@ -194,7 +194,7 @@ Bu maddeler testlerle ortaya çıktı; öneride öngörülmemişti:
 - [x] **A–E ölçümleri** (29.11, sanal makine 2 GB / CPU %40 / disk 11,6 MB/s;
       35 geçerli çalıştırma, OOM 0). Ağır baskıda (1800 MB) C/D toplam takılmayı
       ~yarıya indirdi (Mann-Whitney p ≈ 0,012); orta baskıda (1400 MB) fayda yok.
-      Sonuçlar ve teşhis: [docs/olcum_plani.md](docs/olcum_plani.md) §8–12,
+      Sonuçlar ve teşhis: [docs/test_ve_bulgular.md](docs/test_ve_bulgular.md) §2,
       rapor taslağı: [docs/rapor/7_test_ve_degerlendirme.md](docs/rapor/7_test_ve_degerlendirme.md)
   - [x] Yük süreçleri servise bildiriliyor (B-M12, PR #3)
   - [x] Ölçer gecikmeyi biriktirmiyor (B-M14, PR #3)
